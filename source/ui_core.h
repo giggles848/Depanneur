@@ -9,7 +9,7 @@ static void set_face(int f, int sz)
     if (f != cur_face || sz != cur_size) { FT_Set_Pixel_Sizes(faces[f], 0, sz); cur_face = f; cur_size = sz; }
 }
 
-/* Loading and rendering a glyph through FreeType is slow on the Wii (the emulator measures about 100 microseconds each),
+/* Loading and rendering a glyph through FreeType is slow on the Wii (tens of microseconds or more each),
    so every glyph is loaded once per font and size and then kept. Text is built from these saved copies. */
 typedef struct { unsigned char *bm; short w, h, left, top, adv; } Glyph;
 #define GSZ 40

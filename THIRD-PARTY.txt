@@ -31,6 +31,9 @@ Libraries from the devkitPro package repository:
   Tremor, the integer Ogg Vorbis decoder, and libogg (BSD 3-clause,
   copyright the Xiph.Org Foundation). License text is in licenses/xiph.txt.
 
+This software is based in part on the work of the Independent JPEG Group
+and of the FreeType Team.
+
 The list of trusted root certificates comes from Mozilla's CA store.
 
 ART, SOUND AND FONTS
@@ -55,4 +58,4 @@ Wii button pictures by Xelu, free controller prompts (CC0).
 Wii Homebrew Cursors by drmr, WiiBrew, LGPL 3 or later. The hand pointer is
   from this set. Its license and notes are in CURSOR_CREDIT.txt.
 
-License texts and notes for the fonts, Mbed TLS, libwiikeyboard, the cursor pack and the typing sounds are in the licenses folder of the source repository.
+License texts and notes are in the licenses folder.
