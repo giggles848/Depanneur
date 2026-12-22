@@ -620,9 +620,9 @@ static void s_app(void)
     if (im) { float sc = fminf((lw - 24) / im->w, 64.0f / im->h); if (sc > 1.4f) sc = 1.4f; float dw = im->w * sc, dh = im->h * sc; GRRLIB_DrawImg(floorf(X(LM + (lw - dw) / 2)), floorf(86 + (66 - dh) / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
     else { rrect(LM, 86, lw - 12, 66, 0, C_PALE); icon_c(cat_icon(a->category), LM + (lw - 12) / 2, 119, 36, C_DEEP, 0); }
     char sz[24]; fmt_size(a->size, sz, sizeof sz);
-    const char *lab[6] = { "By", "Version", "Download", "License", "Category", "Updated" };
-    const char *val[6] = { a->author[0] ? a->author : "not listed", a->version[0] ? a->version : "not listed", sz, a->license[0] ? a->license : "not listed", a->category, a->date[0] ? a->date : "not listed" };
-    for (int r = 0; r < 6; r++) { float y = 164 + r * 36; char f[40]; text(F_SEMI, 13, lab[r], LM, y, C_GREY, "lm"); fit(f, sizeof f, F_BOLD, 15, val[r], lw - 32); text(F_BOLD, 15, f, LM, y + 17, C_NAVY, "lm"); }
+    const char *lab[5] = { "By", "Version", "Download", "Category", "Updated" };
+    const char *val[5] = { a->author[0] ? a->author : "not listed", a->version[0] ? a->version : "not listed", sz, a->category, a->date[0] ? a->date : "not listed" };
+    for (int r = 0; r < 5; r++) { float y = 164 + r * 40; char f[40]; text(F_SEMI, 13, lab[r], LM, y, C_GREY, "lm"); fit(f, sizeof f, F_BOLD, 15, val[r], lw - 32); text(F_BOLD, 15, f, LM, y + 17, C_NAVY, "lm"); }
     /* right card: description */
     float rx = LM + 206, rw = CWD - 206;
     char lines[28][80]; int nl = wrap_lines(lines, 28, F_SEMI, 16, a->longd, rw - 70); int vis = 9;
@@ -824,14 +824,14 @@ static void s_settings(void)
 }
 static const char *ABOUT_P[2][9] = {
     { "Depanneur installs Wii homebrew from your own app list.",
-      "Downloads are checked against the SHA-256 in the list. Each app has its own license.",
-      "The code is under the MIT license. The music, Kokuhaku, is copyright giggles and is not covered by the MIT license.",
+      "Downloads are checked against the SHA-256 in the list.",
+      "The music is Kokuhaku by giggles.",
       "Version 0.1.", NULL },
-    { "Fonts: Oxanium and Nunito (SIL Open Font License 1.1).",
-      "Icons: Phosphor Icons (MIT). Button pictures: Xelu (CC0). Hand cursor: drmr, Wii Homebrew Cursors (LGPL 3 or later).",
-      "Typing sounds: Keyboard Soundpack #1 by unicaegames (CC0).",
-      "Code: libogc and libfat, GRRLIB (MIT), FreeType, libpng, libjpeg-turbo, zlib, Tremor and libogg (BSD), jansson (MIT), Mbed TLS (Apache 2.0), QR Code generator by Project Nayuki (MIT). Root certificates from the Mozilla CA store.",
-      "The full list with license texts is in THIRD-PARTY.txt and the licenses folder of the source." , NULL, NULL, NULL, NULL } };
+    { "Fonts: Oxanium and Nunito.",
+      "Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors.",
+      "Typing sounds: Keyboard Soundpack #1 by unicaegames.",
+      "Code: libogc and libfat, GRRLIB, FreeType, libpng, libjpeg-turbo, zlib, Tremor and libogg, jansson, Mbed TLS, QR Code generator by Project Nayuki. Root certificates from the Mozilla CA store.",
+      "The full list is in THIRD-PARTY.txt." , NULL, NULL, NULL, NULL } };
 static void s_about(void)
 {
     bool bk = false; topbar("About", &bk);

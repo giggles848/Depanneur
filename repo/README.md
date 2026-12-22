@@ -19,7 +19,6 @@ Depanneur reads one file, `apps.json`, hosted over https. The `apps.json` in thi
       "author": "Someone",
       "version": "1.0",
       "category": "Games",
-      "license": "MIT",
       "date": "2026-12-01",
       "short": "One line summary.",
       "long": "A few sentences for the app page.",

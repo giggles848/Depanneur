@@ -7,11 +7,11 @@
   <short_description>An app store for Wii homebrew</short_description>
   <long_description>Install, update and remove Wii homebrew from your own app list. Downloads are checked against the SHA-256 in the list.
 
-Depanneur is released under the MIT license. It is not affiliated with any other homebrew site or channel.
+Depanneur is not affiliated with any other homebrew site or channel.
 
 Credits:
-Fonts: Oxanium and Nunito (SIL OFL). Icons: Phosphor Icons (MIT). Button pictures: Xelu (CC0). Hand cursor: drmr, Wii Homebrew Cursors (LGPL). Typing sounds: unicaegames (CC0).
+Fonts: Oxanium and Nunito. Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors. Typing sounds: unicaegames.
 HTTPS: Mbed TLS. QR codes: Project Nayuki.
-Full list and licenses in THIRD-PARTY.txt.
+Full list in THIRD-PARTY.txt.
 </long_description>
 </app>

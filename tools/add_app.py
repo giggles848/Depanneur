@@ -13,7 +13,7 @@ with open(path, "rb") as f:
     for chunk in iter(lambda: f.read(1 << 20), b""):
         h.update(chunk)
 entry = {"id": app_id, "name": name, "zip": url, "sha256": h.hexdigest(),
-         "author": "", "version": "", "category": "", "license": "",
+         "author": "", "version": "", "category": "",
          "short": "", "long": "", "source": "", "icon": "", "needs": [],
          "size": os.path.getsize(path), "writes_to_nand": False}
 print(json.dumps(entry, indent=2))

@@ -7,7 +7,7 @@ Depanneur 0.1 is an early version. It is not affiliated with any other homebrew 
 ## What it does
 
 - Categories: All, Updates, Installed, plus the ones in your list.
-- Search, sort by name or newest, and an app page with a description, size, license, what the app needs, and a QR code for its source.
+- Search, sort by name or newest, and an app page with a description, size, what the app needs, and a QR code for its source.
 - Install, update one app or all of them, reinstall, and remove.
 - Checks every download against the SHA-256 in the list before unpacking. A mismatch installs nothing.
 - Refuses unsafe file names in a zip (absolute paths, `..`, characters FAT cannot hold) before it writes any file.
@@ -32,7 +32,3 @@ Needs devkitPPC, libogc, GRRLIB and the devkitPro ports listed in `LIBS` in the 
 python3 tools/embed.py   # after changing anything in data/
 make
 ```
-
-## License
-
-The code is MIT, see LICENSE. The background music, "Kokuhaku" (data/theme.ogg), is copyright giggles and is not covered by the MIT license. Credits and the licenses of everything Depanneur uses are in THIRD-PARTY.txt and the licenses folder.
