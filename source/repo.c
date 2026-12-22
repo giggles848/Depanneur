@@ -98,7 +98,9 @@ int repo_parse(const char *json, size_t len, char *err, size_t errlen)
         if (!id_ok(a->id) || !a->name[0] || !url_ok(a->zip) || !hex64(a->sha)) { list_skipped++; memset(a, 0, sizeof *a); continue; }
         bool dup = false; for (int k = 0; k < napps; k++) if (!strcmp(apps[k].id, a->id)) dup = true;
         if (dup) { list_skipped++; memset(a, 0, sizeof *a); continue; }
-        jstr(e, "folder", a->folder, sizeof a->folder); if (!id_ok(a->folder)) snprintf(a->folder, sizeof a->folder, "%s", a->id);
+        jstr(e, "folder", a->folder, sizeof a->folder);
+        if (!strncmp(a->folder, "apps/", 5)) memmove(a->folder, a->folder + 5, strlen(a->folder + 5) + 1);
+        if (!id_ok(a->folder)) snprintf(a->folder, sizeof a->folder, "%s", a->id);
         jstr(e, "author", a->author, sizeof a->author); jstr(e, "version", a->version, sizeof a->version);
         jstr(e, "category", a->category, sizeof a->category); if (!a->category[0]) snprintf(a->category, sizeof a->category, "Other");
         jstr(e, "license", a->license, sizeof a->license); jstr(e, "date", a->date, sizeof a->date);
