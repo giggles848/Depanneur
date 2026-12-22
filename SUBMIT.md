@@ -21,6 +21,6 @@ Open an issue with the "Submit an app" form. You'll need:
 
 The zip should unpack onto the SD card like `apps/yourapp/boot.dol`.
 
-To update, put out a new release with a higher version number. It shows up within about six hours.
+To update, put out a new release with a higher version number. It shows up within about an hour.
 
 Apps that break a rule or stop working get removed.
