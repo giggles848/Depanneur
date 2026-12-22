@@ -14,6 +14,7 @@ An app store for Wii homebrew. It installs, updates and removes apps from an app
 
 1. Download `Depanneur.zip` from Releases and copy `apps/depanneur` into `apps` on your SD card.
 2. Start it from the Homebrew Channel with the Wii connected to the internet.
+3. It checks for a newer Depanneur when it starts and asks before installing it.
 
 To use a different app list, put its https address on the first line of `apps/depanneur/list_url.txt`. The list format is in `repo/README.md`.
 

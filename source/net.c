@@ -21,6 +21,7 @@ static int has_chunked(const char *l) { for (; *l && *l != 13; l++) if (!strncas
 #include "mbedtls/error.h"
 #include "mbedtls/platform_time.h"
 #include "net.h"
+#include "store.h"
 
 extern const unsigned char cacert_pem[];
 extern const unsigned int cacert_pem_len;
@@ -298,7 +299,7 @@ static int http_do_inner(HttpReq *q)
         Conn *c = calloc(1, sizeof *c); if (!c) { if (bf) fclose(bf); snprintf(err, errlen, "Out of memory"); return -601; }
         int rc = conn_open(c, host, port, tls, err, errlen);
         if (rc) { open_failed = true; free(c); if (bf) fclose(bf); return rc; }
-        int rl = snprintf(req, sizeof req, "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: Depanneur/0.1 (Nintendo Wii homebrew)\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n",
+        int rl = snprintf(req, sizeof req, "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: Depanneur/" APP_VERSION " (Nintendo Wii homebrew)\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n",
                           q->method ? q->method : "GET", path, host);
         if (q->auth && same_host) rl += snprintf(req + rl, sizeof req - rl, "Authorization: %s\r\n", q->auth);
         if (q->extra_hdrs && same_host) rl += snprintf(req + rl, sizeof req - rl, "%s", q->extra_hdrs);

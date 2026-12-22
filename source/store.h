@@ -4,7 +4,7 @@
 #include <stddef.h>
 
 /* Everything Depanneur saves lives on the SD card under apps/depanneur. Nothing about you is sent anywhere:
-   the only requests are for the app list, the icons and the packages you pick. */
+   the only requests are for the newest release, the app list, the icons and the packages you pick. */
 #ifndef SD_ROOT
 #define SD_ROOT "sd:/"
 #endif
@@ -12,6 +12,8 @@
 #define CACHE_DIR   ROOT "/cache"
 #define ICON_DIR    ROOT "/cache/icons"
 #define INST_DIR    ROOT "/installed"
+
+#define APP_VERSION "0.1"        /* also in app/meta.xml */
 
 /* Where the app list is read from when list_url.txt does not exist. */
 #define DEFAULT_LIST_URL "https://raw.githubusercontent.com/giggles848/Depanneur/main/repo/apps.json"

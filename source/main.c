@@ -30,6 +30,7 @@
 #include "sha256.h"
 #include "image.h"
 #include "qrcodegen.h"
+#include "selfupdate.h"
 
 #define RGB(r, g, b) RGBA(r, g, b, 255)
 #define C_BLUE   RGB(0, 198, 255)      /* background */
@@ -151,7 +152,7 @@ static void qr_draw(const char *txt, float cx, float cy, int mod)
 }
 
 /* ------------------------------------------------------------------ app state */
-enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD };
+enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD, S_SELF };
 static int scr = S_STORE;
 static bool running = true; static int exit_kind = 0; static bool menu_open = false, exit_confirm = false;
 static char toast[90] = ""; static int toast_t = 0;
@@ -275,7 +276,7 @@ static void go_page(int d)
 static void set_aisle(int a) { aisle = a; page = 0; slide_y = 18; build_view(); sfx_note(SFX_PAGE); }
 
 /* ------------------------------------------------------------------ background jobs: refresh the list, install, update */
-enum { J_LIST, J_INSTALL, J_UPDATEALL };
+enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF };
 #define PKG CACHE_DIR "/package.zip"
 static int job_kind, job_idx, job_rc; static char job_err[160]; static bool job_bg = false, cancelled = false;
 static volatile int job_phase, job_df, job_tf;       /* 0 connecting, 1 downloading, 2 checking, 3 unpacking */
@@ -284,6 +285,7 @@ static int job_i; static char job_name[48]; static int upd_list[MAX_APPS], upd_n
 static lwp_t jthr; static bool jthr_live = false;
 static char *g_body = NULL; static size_t g_blen = 0; static bool list_pending = false, list_offline = false;
 static int err_code, err_retry = -1, err_back = S_STORE, err_arg;
+static Release newer; static bool have_newer, self_done;
 
 static void dl_prog(size_t got, double total) { job_got = got; job_total = total; }
 static void sha_prog(long long d, long long t) { job_got = (size_t)d; job_total = (double)t; }
@@ -328,6 +330,8 @@ static void *job_thread(void *arg)
     if (!job_rc) {
         if (job_kind == J_LIST) job_rc = do_list();
         else if (job_kind == J_INSTALL) { job_rc = install_one(&apps[job_idx]); }
+        else if (job_kind == J_CHECK) have_newer = selfupdate_check(&newer);
+        else if (job_kind == J_SELF) job_rc = selfupdate_install(&newer, &job_phase, dl_prog, sha_prog, unz_prog, job_err, sizeof job_err);
         else {
             for (job_i = 0; job_i < upd_n && !job_rc; job_i++) {
                 const App *a = &apps[upd_list[job_i]]; snprintf(job_name, sizeof job_name, "%s", a->name);
@@ -342,6 +346,7 @@ static void job_start(int kind, int idx, bool bg)
     if (jthr_live) { LWP_JoinThread(jthr, NULL); jthr_live = false; }
     job_kind = kind; job_idx = idx; job_bg = bg; job_state = 1; job_phase = 0; job_got = 0; job_total = -1; job_df = job_tf = 0; net_cancel = 0; cancelled = false;
     if (kind == J_INSTALL) snprintf(job_name, sizeof job_name, "%s", apps[idx].name);
+    if (kind == J_SELF) snprintf(job_name, sizeof job_name, "Depanneur");
     if (kind == J_UPDATEALL) { upd_n = 0; upd_done = 0; for (int i = 0; i < napps; i++) if (st_[i] == IS_UPDATE) upd_list[upd_n++] = i; job_i = 0; }
     LWP_CreateThread(&jthr, job_thread, NULL, NULL, 256 * 1024, 64);
     jthr_live = true;
@@ -362,6 +367,14 @@ static void apply_list(void)
     th_pause = false;
 }
 
+/* Shows the saved copy at once if there is one, and fetches the current list. */
+static void start_list(void)
+{
+    char err[120] = "";
+    if (repo_cache_load(err, sizeof err)) { refresh_states(); build_cats(); build_view(); scr = S_STORE; icons_start(); job_start(J_LIST, 0, true); }
+    else { scr = S_BUSY; icons_start(); job_start(J_LIST, 0, false); }
+}
+
 static void job_finish(void)
 {
     LWP_JoinThread(jthr, NULL); jthr_live = false; job_state = 0;
@@ -371,6 +384,17 @@ static void job_finish(void)
             list_offline = false;
         } else if (job_bg || (napps > 0)) { list_offline = true; say("Could not reach the list. Showing the saved copy."); if (!job_bg) scr = S_STORE; }
         else show_error(job_rc, J_LIST, 0, S_STORE);
+        return;
+    }
+    if (job_kind == J_CHECK) {
+        if (have_newer && !cancelled) scr = S_SELF;
+        else start_list();
+        return;
+    }
+    if (job_kind == J_SELF) {
+        if (!job_rc) { self_done = true; scr = S_SELF; sfx_note(SFX_TOGGLE); }
+        else if (cancelled || !strcmp(job_err, "Stopped")) { start_list(); say("Update stopped"); }
+        else show_error(job_rc, -1, 0, S_SELF);
         return;
     }
     refresh_states(); build_view();
@@ -674,11 +698,13 @@ static void s_confirm(void)
 static void s_busy(void)
 {
     card(CX - 220, 100, 440, 270);
-    const char *title = job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL ? "Installing" : "Updating your apps";
+    const char *title = job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL ? "Installing" : job_kind == J_CHECK ? "Checking for updates" :
+                        job_kind == J_SELF ? "Updating Depanneur" : "Updating your apps";
     text(F_LOGO, 24, title, CX, 138, C_NAVY, "mm");
     spinner(CX, 200, C_NAVY, C_WHITE);
     char m1[100] = "", m2[80] = ""; float frac = -1;
     if (cancelled) snprintf(m1, sizeof m1, "Stopping...");
+    else if (job_kind == J_CHECK) snprintf(m1, sizeof m1, "Connecting...");
     else if (job_kind == J_LIST) snprintf(m1, sizeof m1, job_phase == 0 ? "Connecting..." : "Getting the app list...");
     else {
         char nm[48]; snprintf(nm, sizeof nm, "%s", job_name);
@@ -697,8 +723,8 @@ static void s_busy(void)
         if (job_phase == 3) snprintf(b, sizeof b, "%d of %d files", job_df, job_tf); else snprintf(b, sizeof b, "%.1f of %.1f MB", job_got / 1048576.0, job_total / 1048576.0);
         text(F_SEMI, 12, b, CX, 318, C_GREY, "mm");
     } else if (job_phase == 1 && job_got > 0) { char b[40]; snprintf(b, sizeof b, "%.1f MB", job_got / 1048576.0); text(F_SEMI, 12, b, CX, 300, C_GREY, "mm"); }
-    if (!cancelled && (pill(CX - 55, 330, 110, 32, "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) { cancelled = true; net_cancel = 1; }
-    hint(job_kind == J_LIST ? "B Cancel" : "B Cancel   Please keep the Wii on");
+    if (!cancelled && (pill(CX - 55, 330, 110, 32, job_kind == J_CHECK ? "Skip" : "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) { cancelled = true; net_cancel = 1; }
+    hint(job_kind == J_CHECK ? "B Skip" : job_kind == J_LIST ? "B Cancel" : "B Cancel   Please keep the Wii on");
 }
 static void s_error(void)
 {
@@ -732,6 +758,25 @@ static void s_error(void)
         if (pill(CX + 10, y, 180, 38, "Back", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = err_back == S_STORE && napps == 0 ? S_STORE : err_back; sfx_note(SFX_BACK); }
     } else if (pill(CX - 90, y, 180, 38, "Back", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = err_back; sfx_note(SFX_BACK); }
     hint("A Select   B Back");
+}
+static void s_self(void)
+{
+    card(CX - 240, 110, 480, 240);
+    icon_c(self_done ? I_OK : I_DOWN, CX, 160, 44, C_NAVY, 0);
+    char t[60], m[100];
+    if (self_done) { snprintf(t, sizeof t, "Updated to %s", newer.version); snprintf(m, sizeof m, "Exit, then open Depanneur again to use the new version."); }
+    else { snprintf(t, sizeof t, "Version %s is out", newer.version); snprintf(m, sizeof m, "You have %s. Your settings and apps stay as they are.", APP_VERSION); }
+    text(F_LOGO, 24, t, CX, 214, C_NAVY, "mm");
+    char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, m, 420);
+    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 248 + i * 21, C_NAVY, "mm");
+    if (self_done) {
+        if (pill(CX - 90, 296, 180, 38, "Exit", -1, 1)) running = false;
+        hint("A Select");
+        return;
+    }
+    if (pill(CX - 190, 296, 180, 38, "Update", -1, 1)) { job_start(J_SELF, 0, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
+    if (pill(CX + 10, 296, 180, 38, "Not now", -1, 0) || (pressed & WPAD_BUTTON_B)) { sfx_note(SFX_BACK); start_list(); return; }
+    hint("A Select   B Not now");
 }
 static void s_nosd(void)
 {
@@ -826,7 +871,7 @@ static const char *ABOUT_P[2][9] = {
     { "Depanneur installs Wii homebrew from your own app list.",
       "Downloads are checked against the SHA-256 in the list.",
       "The music is Kokuhaku by giggles.",
-      "Version 0.1.", NULL },
+      "Version " APP_VERSION ".", NULL },
     { "Fonts: Oxanium and Nunito.",
       "Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors.",
       "Typing sounds: Keyboard Soundpack #1 by unicaegames.",
@@ -932,11 +977,7 @@ int main(int argc, char **argv)
     WGL[G_A] = ld(wii_a_l_png); WGL[G_B] = ld(wii_b_l_png); WGL[G_PLUS] = ld(wii_plus_l_png); WGL[G_MINUS] = ld(wii_minus_l_png); WGL[G_HOME] = ld(wii_home_l_png); WGL[G_DPAD] = ld(wii_dpad_l_png);
     WGL[G_UP] = ld(wii_up_l_png); WGL[G_DOWN] = ld(wii_down_l_png); WGL[G_LEFT] = ld(wii_left_l_png); WGL[G_RIGHT] = ld(wii_right_l_png);
     if (!sd) scr = S_NOSD;
-    else {
-        char err[120] = "";
-        if (repo_cache_load(err, sizeof err)) { refresh_states(); build_cats(); build_view(); scr = S_STORE; icons_start(); job_start(J_LIST, 0, true); }
-        else { scr = S_BUSY; icons_start(); job_start(J_LIST, 0, false); }
-    }
+    else { scr = S_BUSY; job_start(J_CHECK, 0, false); }
     while (running) {
         read_input(); kbd_apply();
         if (ntc > MAXT - 40) tcache_purge();
@@ -949,7 +990,7 @@ int main(int argc, char **argv)
         switch (scr) {
         case S_STORE: s_store(); break; case S_APP: s_app(); break; case S_BUSY: s_busy(); break; case S_KEYB: s_keyb(); break;
         case S_SETTINGS: s_settings(); break; case S_ABOUT: s_about(); break; case S_FIT: s_fit(); break; case S_ERROR: s_error(); break;
-        case S_CONFIRM: s_confirm(); break; case S_NOSD: s_nosd(); break;
+        case S_CONFIRM: s_confirm(); break; case S_NOSD: s_nosd(); break; case S_SELF: s_self(); break;
         }
         if (modal) { reg_base[reg_cur] = reg_n[reg_cur]; clickA = saveA; pressed = saveP & ~WPAD_BUTTON_HOME; overlay(); if (pressed & WPAD_BUTTON_B) { if (exit_confirm) exit_confirm = false; else menu_open = false; } }
         if (sfx_kind >= 0 && set_clicks) sfx_play(sfx_kind);
