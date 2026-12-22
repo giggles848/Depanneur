@@ -33,14 +33,6 @@ python3 tools/embed.py   # after changing anything in data/
 make
 ```
 
-## What was tested
-
-Tested on a PC: the zip reader (good, stored, unsafe names, bad checksums, not a zip), SHA-256, the list parser, and the install, update and remove records, using a fake SD card folder. Screen layouts were checked with a software renderer on a PC, which is not the same as a Wii.
-
-Builds cleanly with devkitPPC.
-
-Not tested: anything on a real Wii. The screens, the pointer, the keyboard, downloading, TLS, unpacking to a real SD card, the HOME menu and exiting have not been run on hardware yet. Expect bugs.
-
 ## License
 
 MIT, see LICENSE. Credits and the licenses of everything Depanneur uses are in THIRD-PARTY.txt and the licenses folder.

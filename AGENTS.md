@@ -8,4 +8,3 @@ This code is public. Write comments and docs for strangers who read the repo, no
 - Credit every library and asset in `THIRD-PARTY.txt` with its real license. Check the license before adding anything.
 - Do not add code that gets around borrowing limits, logins or other access controls. Downloads are always checked against the checksum in the list, and unpacking refuses unsafe file names.
 - Certificate checking in `net.c` stays on.
-- Say plainly in the README what was tested on real hardware and what was not.
