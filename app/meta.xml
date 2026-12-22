@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Depanneur</name>
+  <coder>giggles</coder>
+  <version>0.1</version>
+  <release_date>20261221000000</release_date>
+  <short_description>An app store for Wii homebrew</short_description>
+  <long_description>Install, update and remove Wii homebrew from your own app list. Downloads are checked against the SHA-256 in the list.
+
+Depanneur is released under the MIT license. It is not affiliated with any other homebrew site or channel.
+
+Credits:
+Fonts: Oxanium and Nunito (SIL OFL). Icons: Phosphor Icons (MIT). Button pictures: Xelu (CC0). Hand cursor: drmr, Wii Homebrew Cursors (LGPL). Typing sounds: unicaegames (CC0).
+HTTPS: Mbed TLS. QR codes: Project Nayuki.
+Full list and licenses in THIRD-PARTY.txt.
+</long_description>
+</app>

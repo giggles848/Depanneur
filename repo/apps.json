@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "name": "giggles apps",
+  "updated": "2026-12-21",
+  "apps": [
+    {
+      "id": "archiive",
+      "name": "Archiive",
+      "zip": "https://github.com/giggles848/Archiive/releases/download/v0.2/Archiive.zip",
+      "sha256": "5725852e196297798b5cb0d263a131c87ce501f1def6715422b9050f5e4cfa7f",
+      "folder": "apps/archiive",
+      "author": "giggles",
+      "version": "0.2",
+      "category": "Media",
+      "license": "MIT",
+      "date": "2026-12-20",
+      "short": "Browse Internet Archive on your Wii!",
+      "long": "Browse the Internet Archive on your Wii. Look through music, old radio shows, films, photos and books, or search for anything. Songs and videos play on the Wii, books open page by page, and you can save files to your SD card. Not affiliated with Internet Archive.",
+      "source": "https://github.com/giggles848/Archiive",
+      "icon": "https://raw.githubusercontent.com/giggles848/Archiive/main/app/icon.png",
+      "needs": [
+        "Wii Remote",
+        "SD card",
+        "Internet"
+      ],
+      "size": 6856022,
+      "writes_to_nand": false
+    }
+  ]
+}

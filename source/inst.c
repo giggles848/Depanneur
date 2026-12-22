@@ -1,0 +1,122 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include "inst.h"
+#include "store.h"
+#include "zipx.h"
+
+#define MAX_LINES 6000
+
+static void rec_path(const char *id, char *out, size_t n) { snprintf(out, n, "%s/%s.txt", INST_DIR, id); }
+
+typedef struct { char **v; int n; } Lines;
+static void lines_add(Lines *l, const char *s) { if (l->n < MAX_LINES) { char *d = strdup(s); if (d) l->v[l->n++] = d; } }
+static bool lines_has(const Lines *l, const char *s) { for (int i = 0; i < l->n; i++) if (!strcmp(l->v[i], s)) return true; return false; }
+static void lines_free(Lines *l) { for (int i = 0; i < l->n; i++) free(l->v[i]); free(l->v); l->v = NULL; l->n = 0; }
+static bool lines_init(Lines *l) { l->n = 0; l->v = calloc(MAX_LINES, sizeof(char *)); return l->v != NULL; }
+
+/* Reads a record. Version goes to ver (may be NULL); file lines go to files, folder lines to dirs (either may be NULL). */
+static bool rec_read(const char *id, char *ver, size_t vn, Lines *files, Lines *dirs)
+{
+    char p[160]; rec_path(id, p, sizeof p);
+    FILE *f = fopen(p, "r"); if (!f) return false;
+    char ln[260]; bool head = false;
+    while (fgets(ln, sizeof ln, f)) {
+        size_t n = strlen(ln); while (n && (ln[n - 1] == '\n' || ln[n - 1] == '\r')) ln[--n] = 0;
+        if (!head) { if (strcmp(ln, "depanneur-install 1")) { fclose(f); return false; } head = true; continue; }
+        if (!strncmp(ln, "version ", 8)) { if (ver) snprintf(ver, vn, "%s", ln + 8); }
+        else if (!strncmp(ln, "f ", 2) && files) lines_add(files, ln + 2);
+        else if (!strncmp(ln, "d ", 2) && dirs) lines_add(dirs, ln + 2);
+    }
+    fclose(f); return head;
+}
+
+bool inst_version(const char *id, char *buf, size_t n) { buf[0] = 0; return rec_read(id, buf, n, NULL, NULL); }
+
+int inst_state(const App *a)
+{
+    char v[24];
+    if (inst_version(a->id, v, sizeof v)) return ver_cmp(a->version, v) > 0 ? IS_UPDATE : IS_OK;
+    char p[200]; snprintf(p, sizeof p, "%sapps/%s", SD_ROOT, a->folder);
+    struct stat st; return stat(p, &st) == 0 && S_ISDIR(st.st_mode) ? IS_OTHER : IS_NONE;
+}
+
+struct InstTx { FILE *f; };
+
+InstTx *inst_begin(const App *a)
+{
+    (void)a;
+    InstTx *t = calloc(1, sizeof *t); if (!t) return NULL;
+    t->f = fopen(CACHE_DIR "/newrec.tmp", "w");
+    if (!t->f) { free(t); return NULL; }
+    return t;
+}
+
+void inst_log(void *tx, char kind, const char *rel)
+{
+    InstTx *t = tx; if (t && t->f) fprintf(t->f, "%c %s\n", kind, rel);
+}
+
+void inst_abort(InstTx *t) { if (!t) return; if (t->f) fclose(t->f); remove(CACHE_DIR "/newrec.tmp"); free(t); }
+
+bool inst_commit(InstTx *t, const App *a, char *err, size_t errlen)
+{
+    if (!t) return false;
+    fclose(t->f); t->f = NULL;
+    Lines nf, nd, of, od; bool ok = lines_init(&nf) && lines_init(&nd) && lines_init(&of) && lines_init(&od);
+    if (!ok) { snprintf(err, errlen, "Out of memory"); inst_abort(t); return false; }
+    /* new entries from this install */
+    FILE *f = fopen(CACHE_DIR "/newrec.tmp", "r"); char ln[260];
+    while (f && fgets(ln, sizeof ln, f)) { size_t n = strlen(ln); while (n && (ln[n - 1] == '\n' || ln[n - 1] == '\r')) ln[--n] = 0; if (!strncmp(ln, "f ", 2)) lines_add(&nf, ln + 2); else if (!strncmp(ln, "d ", 2)) lines_add(&nd, ln + 2); }
+    if (f) fclose(f);
+    /* what an earlier version left: files the new one no longer has are removed, folders are kept in the record */
+    if (rec_read(a->id, NULL, 0, &of, &od)) {
+        for (int i = 0; i < of.n; i++) if (!lines_has(&nf, of.v[i])) {
+            char clean[220], p[300];
+            if (!zip_name_ok(of.v[i], clean, sizeof clean)) continue;
+            snprintf(p, sizeof p, "%s%s", SD_ROOT, clean); remove(p);
+        }
+        for (int i = 0; i < od.n; i++) if (!lines_has(&nd, od.v[i])) lines_add(&nd, od.v[i]);
+    }
+    /* the record is written to a temporary name first, then moved into place */
+    char rp[160], tp[170]; rec_path(a->id, rp, sizeof rp); snprintf(tp, sizeof tp, "%s.tmp", rp);
+    FILE *o = fopen(tp, "w");
+    if (!o) { snprintf(err, errlen, "Cannot save the install record on the SD card"); ok = false; }
+    else {
+        fprintf(o, "depanneur-install 1\nversion %s\nname %s\n", a->version, a->name);
+        for (int i = 0; i < nd.n; i++) fprintf(o, "d %s\n", nd.v[i]);
+        for (int i = 0; i < nf.n; i++) fprintf(o, "f %s\n", nf.v[i]);
+        ok = fclose(o) == 0;
+        if (ok) { remove(rp); ok = rename(tp, rp) == 0; }
+        if (!ok) { remove(tp); snprintf(err, errlen, "Cannot save the install record on the SD card"); }
+    }
+    lines_free(&nf); lines_free(&nd); lines_free(&of); lines_free(&od);
+    remove(CACHE_DIR "/newrec.tmp"); free(t);
+    return ok;
+}
+
+static int by_len_desc(const void *a, const void *b) { return (int)strlen(*(char *const *)b) - (int)strlen(*(char *const *)a); }
+
+int inst_remove(const char *id)
+{
+    Lines fl, dl; if (!lines_init(&fl) || !lines_init(&dl)) return -1;
+    int removed = 0;
+    if (!rec_read(id, NULL, 0, &fl, &dl)) { lines_free(&fl); lines_free(&dl); return -1; }
+    for (int i = 0; i < fl.n; i++) {
+        char clean[220], p[300];
+        if (!zip_name_ok(fl.v[i], clean, sizeof clean)) continue;         /* the record is a plain file on the card, so every path is checked again */
+        snprintf(p, sizeof p, "%s%s", SD_ROOT, clean);
+        if (remove(p) == 0) removed++;
+    }
+    qsort(dl.v, (size_t)dl.n, sizeof(char *), by_len_desc);
+    for (int i = 0; i < dl.n; i++) {                                       /* deepest first; a folder that still holds the app's own saves is left alone */
+        char clean[220], p[300];
+        if (!zip_name_ok(dl.v[i], clean, sizeof clean)) continue;
+        snprintf(p, sizeof p, "%s%s", SD_ROOT, clean); rmdir(p);
+    }
+    char rp[160]; rec_path(id, rp, sizeof rp); remove(rp);
+    lines_free(&fl); lines_free(&dl);
+    return removed;
+}
