@@ -825,7 +825,7 @@ static void s_settings(void)
 static const char *ABOUT_P[2][9] = {
     { "Depanneur installs Wii homebrew from your own app list.",
       "Downloads are checked against the SHA-256 in the list. Each app has its own license.",
-      "MIT license. The music is Kokuhaku by giggles.",
+      "The code is under the MIT license. The music, Kokuhaku, is copyright giggles and is not covered by the MIT license.",
       "Version 0.1.", NULL },
     { "Fonts: Oxanium and Nunito (SIL Open Font License 1.1).",
       "Icons: Phosphor Icons (MIT). Button pictures: Xelu (CC0). Hand cursor: drmr, Wii Homebrew Cursors (LGPL 3 or later).",
