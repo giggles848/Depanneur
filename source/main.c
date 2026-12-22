@@ -817,9 +817,9 @@ static void s_settings(void)
     y += 48; settings_row(y, "About and credits");
     if (row_btn(y, "Open", 0)) { scr = S_ABOUT; about_pg = 0; sfx_note(SFX_PAGE); }
     y += 53;
-    text(F_BOLD, 15, "App list address", LM, y, C_NAVY, "lm");
-    char u[100]; fit(u, sizeof u, F_SEMI, 13, list_url, CWD); text(F_SEMI, 13, u, LM, y + 20, C_NAVY, "lm");
-    text(F_SEMI, 13, "To change it, edit apps/depanneur/list_url.txt on the SD card.", LM, y + 40, C_NAVY, "lm");
+    text(F_BOLD, 13, "App list address", LM, y, C_NAVY, "lm");
+    char u[100]; fit(u, sizeof u, F_SEMI, 11, list_url, CWD); text(F_SEMI, 11, u, LM, y + 17, C_NAVY, "lm");
+    text(F_SEMI, 11, "To change it, edit apps/depanneur/list_url.txt on the SD card.", LM, y + 33, C_NAVY, "lm");
     hint("A Select   B Back");
 }
 static const char *ABOUT_P[2][9] = {
