@@ -7,7 +7,7 @@
       "id": "archiive",
       "name": "Archiive",
       "zip": "https://github.com/giggles848/Archiive/releases/download/v0.2/Archiive.zip",
-      "sha256": "5725852e196297798b5cb0d263a131c87ce501f1def6715422b9050f5e4cfa7f",
+      "sha256": "ee9f5f6a2339b3fe3df336ce9541f833f0c872422235be62323a8309272bead8",
       "folder": "apps/archiive",
       "author": "giggles",
       "version": "0.2",
@@ -22,7 +22,7 @@
         "SD card",
         "Internet"
       ],
-      "size": 6856022,
+      "size": 6913891,
       "writes_to_nand": false
     }
   ]
