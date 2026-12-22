@@ -20,6 +20,8 @@
 #include <wiikeyboard/keyboard.h>
 #include "assets.h"
 #include "sfx.h"
+#include "audio.h"
+#include "music.h"
 #include "net.h"
 #include "store.h"
 #include "repo.h"
@@ -795,8 +797,8 @@ static void clear_icon_cache(void)
     icons_reset(); build_view(); th_pause = false;
     char m[60]; snprintf(m, sizeof m, "Removed %d saved icons", n); say(m);
 }
-static void settings_row(float y, const char *label) { rrect(LM, y + 50, CWD, 2, 0, C_PALE); text(F_BOLD, 17, label, LM, y + 24, C_NAVY, "lm"); }
-static bool row_btn(float y, const char *label, int style) { float bw = 96; return pill(RM - bw, y + 8, bw, 32, label, -1, style); }
+static void settings_row(float y, const char *label) { rrect(LM, y + 43, CWD, 2, 0, C_PALE); text(F_BOLD, 17, label, LM, y + 21, C_NAVY, "lm"); }
+static bool row_btn(float y, const char *label, int style) { float bw = 96; return pill(RM - bw, y + 6, bw, 31, label, -1, style); }
 static void s_settings(void)
 {
     bool bk = false; topbar("Settings", &bk);
@@ -804,15 +806,17 @@ static void s_settings(void)
     float y = 84;
     settings_row(y, "Click sounds");
     if (row_btn(y, set_clicks ? "On" : "Off", set_clicks ? 1 : 0)) { set_clicks = !set_clicks; sfx_enable(set_clicks); settings_save(); sfx_note(SFX_TOGGLE); }
-    y += 56; settings_row(y, "Vibration");
+    y += 48; settings_row(y, "Music");
+    if (row_btn(y, set_music ? "On" : "Off", set_music ? 1 : 0)) { set_music = !set_music; if (!set_music) music_stop(); settings_save(); sfx_note(SFX_TOGGLE); }
+    y += 48; settings_row(y, "Vibration");
     if (row_btn(y, set_rumble ? "On" : "Off", set_rumble ? 1 : 0)) { set_rumble = !set_rumble; settings_save(); sfx_note(SFX_TOGGLE); }
-    y += 56; settings_row(y, "Screen size");
+    y += 48; settings_row(y, "Screen size");
     if (row_btn(y, "Adjust", 0)) { fit_px = pad_x(); fit_py = pad_y(); scr = S_FIT; sfx_note(SFX_PAGE); }
-    y += 56; settings_row(y, "Saved icons");
+    y += 48; settings_row(y, "Saved icons");
     if (row_btn(y, "Clear", 0)) clear_icon_cache();
-    y += 56; settings_row(y, "About and credits");
+    y += 48; settings_row(y, "About and credits");
     if (row_btn(y, "Open", 0)) { scr = S_ABOUT; about_pg = 0; sfx_note(SFX_PAGE); }
-    y += 59;
+    y += 53;
     text(F_BOLD, 15, "App list address", LM, y, C_NAVY, "lm");
     char u[100]; fit(u, sizeof u, F_SEMI, 13, list_url, CWD); text(F_SEMI, 13, u, LM, y + 20, C_NAVY, "lm");
     text(F_SEMI, 13, "To change it, edit apps/depanneur/list_url.txt on the SD card.", LM, y + 40, C_NAVY, "lm");
@@ -821,12 +825,12 @@ static void s_settings(void)
 static const char *ABOUT_P[2][9] = {
     { "Depanneur installs Wii homebrew from your own app list.",
       "Downloads are checked against the SHA-256 in the list. Each app has its own license.",
-      "MIT license.",
+      "MIT license. The music is Kokuhaku by giggles.",
       "Version 0.1.", NULL },
     { "Fonts: Oxanium and Nunito (SIL Open Font License 1.1).",
       "Icons: Phosphor Icons (MIT). Button pictures: Xelu (CC0). Hand cursor: drmr, Wii Homebrew Cursors (LGPL 3 or later).",
       "Typing sounds: Keyboard Soundpack #1 by unicaegames (CC0).",
-      "Code: libogc and libfat, GRRLIB (MIT), FreeType, libpng, libjpeg-turbo, zlib, jansson (MIT), Mbed TLS (Apache 2.0), QR Code generator by Project Nayuki (MIT). Root certificates from the Mozilla CA store.",
+      "Code: libogc and libfat, GRRLIB (MIT), FreeType, libpng, libjpeg-turbo, zlib, Tremor and libogg (BSD), jansson (MIT), Mbed TLS (Apache 2.0), QR Code generator by Project Nayuki (MIT). Root certificates from the Mozilla CA store.",
       "The full list with license texts is in THIRD-PARTY.txt and the licenses folder of the source." , NULL, NULL, NULL, NULL } };
 static void s_about(void)
 {
@@ -962,6 +966,7 @@ int main(int argc, char **argv)
         WPAD_Rumble(WPAD_CHAN_0, rumble_t > 0); if (rumble_t > 0) rumble_t--;
         if (app_t < 30) screen_fill(RGBA(0, 0, 0, 255 - app_t * 255 / 30));
         app_t++;
+        if (set_music && app_t > 30 && scr != S_BUSY) music_start();      /* once the start-up fade and any loading screen are over */
         if (T_cursor && !kbd_nav_on) {      /* the hand: the fingertip is the hot spot and the hand turns around it */
             float th = pang * 3.14159265f / 180.0f, cs = cosf(th), sn = sinf(th);
             float tx = floorf(X(px)), ty = floorf(py);
@@ -972,6 +977,7 @@ int main(int argc, char **argv)
         GRRLIB_Render();
     }
     WPAD_Rumble(WPAD_CHAN_0, 0);
+    music_stop(); audio_shutdown();
     net_cancel = 1; th_run = false;
     /* KEYBOARD_Deinit is not called: it waits for the keyboard thread, which sits in a blocking USB read until a key is pressed. */
     GRRLIB_Exit();

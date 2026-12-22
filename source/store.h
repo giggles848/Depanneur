@@ -22,6 +22,7 @@ void mkdirs(const char *path);          /* makes every folder on the way to path
 void settings_load(void);
 void settings_save(void);
 extern int set_clicks;                  /* click sounds on or off */
+extern int set_music;                   /* background song on or off */
 extern int set_rumble;                  /* Wii Remote buzz when pointing at a button */
 extern int set_padx, set_pady;          /* screen margins in percent, -1 while not chosen yet */
 extern int set_sort;                    /* 0 A to Z, 1 newest */

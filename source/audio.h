@@ -13,6 +13,7 @@ typedef struct AudioSrc {
     bool (*seek)(struct AudioSrc *s, int ms, float frac);   /* optional: jump to ms (frac = same spot as 0..1 of the file) */
 } AudioSrc;
 void audio_init_once(void);
+void audio_shutdown(void);                    /* stops the output before the app exits */
 void audio_play_pcm(const s16 *mono_be, u32 frames, int pitch_permille);   /* one-shot click sound */
 bool audio_music_start(AudioSrc *src);        /* takes ownership; closed by audio_music_stop */
 void audio_music_stop(void);

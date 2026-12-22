@@ -53,6 +53,11 @@ void audio_init_once(void)
     AUDIO_Init(NULL); AUDIO_SetDSPSampleRate(AI_SAMPLERATE_48KHZ); AUDIO_RegisterDMACallback(dma_cb);
     hwi = 0; AUDIO_InitDMA((u32)dma[0], CHUNK); AUDIO_StartDMA(); hw_up = true;
 }
+void audio_shutdown(void)
+{
+    if (!hw_up) return;
+    AUDIO_StopDMA(); AUDIO_RegisterDMACallback(NULL); hw_up = false;
+}
 void audio_play_pcm(const s16 *d, u32 frames, int pitch)
 {
     if (!hw_up) return;
