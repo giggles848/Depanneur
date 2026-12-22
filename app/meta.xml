@@ -5,13 +5,8 @@
   <version>0.1</version>
   <release_date>20261221000000</release_date>
   <short_description>An app store for Wii homebrew</short_description>
-  <long_description>Install, update and remove Wii homebrew from your own app list. Downloads are checked against the SHA-256 in the list.
+  <long_description>Install, update and remove Wii homebrew from your own app list.
 
-Depanneur is not affiliated with any other homebrew site or channel.
-
-Credits:
-Fonts: Oxanium and Nunito. Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors. Typing sounds: unicaegames.
-HTTPS: Mbed TLS. QR codes: Project Nayuki.
-Full list in THIRD-PARTY.txt.
+Full credits in THIRD-PARTY.txt.
 </long_description>
 </app>

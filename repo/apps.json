@@ -9,6 +9,8 @@
       "zip": "https://github.com/giggles848/Archiive/releases/download/v0.2/Archiive.zip",
       "sha256": "ee9f5f6a2339b3fe3df336ce9541f833f0c872422235be62323a8309272bead8",
       "folder": "apps/archiive",
+      "repo": "giggles848/Archiive",
+      "file": "Archiive.zip",
       "author": "giggles",
       "version": "0.2",
       "category": "Media",

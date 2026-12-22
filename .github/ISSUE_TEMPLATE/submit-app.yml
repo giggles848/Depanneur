@@ -1,0 +1,38 @@
+name: Submit an app
+description: Add your app to Depanneur
+title: "App: "
+body:
+  - type: markdown
+    attributes:
+      value: "Read [the rules](https://github.com/giggles848/Depanneur/blob/main/SUBMIT.md) first."
+  - type: input
+    attributes:
+      label: App name
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: GitHub repo link
+      description: With a release that has your app as a zip.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What does it do?
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Can it write to the Wii's internal memory (NAND)?
+      options:
+        - "No"
+        - "Yes"
+        - "Not sure"
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Rules
+      options:
+        - label: I have read the rules and my app follows them.
+          required: true

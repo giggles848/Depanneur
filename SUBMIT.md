@@ -1,0 +1,26 @@
+# Put your app on Depanneur
+
+Games, tools, emulators, whatever. If the rules don't rule it out, send it in.
+
+## Rules
+
+1. **Nothing shady.** No malware, and nothing that takes or sends your info behind your back.
+2. **Nothing NSFW.**
+3. **No piracy.** Emulators and ports are fine if people bring their own game files.
+4. **Say if it writes to NAND.** Anything that could brick a Wii needs a warning in the app.
+5. **No hate or harassment.**
+
+AI help is fine and you don't have to mention it.
+
+## Sending it in
+
+Open an issue with the "Submit an app" form. You'll need:
+
+- your GitHub repo, with a release that has your app as a zip
+- the app's name and what it does
+
+The zip should unpack onto the SD card like `apps/yourapp/boot.dol`.
+
+To update, put out a new release with a higher version number. It shows up within about six hours.
+
+Apps that break a rule or stop working get removed.
