@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "giggles apps",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "apps": [
     {
       "id": "archiive",
@@ -162,7 +162,7 @@
     {
       "id": "emptyslot",
       "name": "Empty Slot Creator",
-      "zip": "https://github.com/cmyksoda/Empty-Slot-Creator/releases/download/v1.0.1/EmptySlotCreator-v1.0.1.zip",
+      "zip": "https://github.com/cmyksoda/empty-slot-creator/releases/download/v1.0.1/EmptySlotCreator-v1.0.1.zip",
       "sha256": "2bf6d894a775a6c3f72c02845f4d76b4a8fe32dd7c5174dcf7ae1578a433b6b5",
       "folder": "apps/emptyslot",
       "repo": "cmyksoda/Empty-Slot-Creator",
