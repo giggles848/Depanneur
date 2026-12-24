@@ -146,6 +146,8 @@ int zip_extract(const char *zip_path, const char *root, const char *folder, zip_
         snprintf(trimmed, sizeof trimmed, "%s", raw);
         if (z->is_dir) trimmed[strlen(trimmed) - 1] = 0;
         if (!trimmed[0]) { z->skip = 1; continue; }
+        /* The SD card cannot hold a ? in a name. Some zips have one where a letter was lost, so it becomes _. */
+        for (char *p = trimmed; *p; p++) if (*p == '?') *p = '_';
         if (!zip_name_ok(trimmed, clean, sizeof clean)) { fail(info, "Refused: unsafe file name", raw); goto done; }
         snprintf(z->name, sizeof z->name, "%s", clean);
         if (z->is_dir) continue;
