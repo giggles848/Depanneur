@@ -8,7 +8,11 @@
    package created, so an app can be removed again and an update can clean up files the new version no longer has. */
 enum { IS_NONE, IS_OTHER, IS_OK, IS_UPDATE };
 
-int  inst_state(const App *a);                                   /* IS_OTHER: a folder with that name is on the card but Depanneur did not put it there */
+/* An app counts as installed when there is an install record, or when its folder on the card holds a boot.dol or
+   boot.elf, however it got there. IS_OTHER: the folder exists but has no program in it. */
+int  inst_state(const App *a);
+/* The version on the card: from the install record, or from the app's meta.xml. Empty if neither says. */
+void inst_card_version(const App *a, char *buf, size_t n);
 bool inst_version(const char *id, char *buf, size_t n);          /* the installed version, false if there is no record */
 
 /* Installing: begin, pass inst_log to zip_extract as the log callback, then commit (or abort if it failed). */

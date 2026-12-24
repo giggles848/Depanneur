@@ -676,11 +676,12 @@ static bool qr_open = false;
 static const char *state_text(int stt, const App *a, char *buf, size_t n)
 {
     char v[24] = "";
-    if (stt == IS_OK || stt == IS_UPDATE) inst_version(a->id, v, sizeof v);
+    if (stt == IS_OK || stt == IS_UPDATE) inst_card_version(a, v, sizeof v);
     if (stt == IS_NONE) snprintf(buf, n, "Not installed");
     else if (stt == IS_OTHER) snprintf(buf, n, "Already on SD card");
-    else if (stt == IS_OK) snprintf(buf, n, "Installed %s", v);
-    else snprintf(buf, n, "Installed %s, update to %s", v, a->version);
+    else if (stt == IS_OK) snprintf(buf, n, v[0] ? "Installed %s" : "Installed", v);
+    else if (v[0]) snprintf(buf, n, "Installed %s, update to %s", v, a->version);
+    else snprintf(buf, n, "Installed, update to %s", a->version);
     return buf;
 }
 static void s_app(void)
@@ -733,7 +734,8 @@ static void s_app(void)
       float w = pill_w(pl, false) + 24;
       if (pill(x, y, w, 40, pl, -1, 1) && !busy) { job_start(J_INSTALL, sel, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
       x += w + 10;
-      if (stt == IS_OK || stt == IS_UPDATE) { float rw2 = pill_w("Remove", false) + 24; if (pill(x, y, rw2, 40, "Remove", -1, 0)) { scr = S_CONFIRM; sfx_note(SFX_SELECT); return; } x += rw2 + 10; }
+      char rec[24];             /* only what Depanneur installed itself can be removed */
+      if ((stt == IS_OK || stt == IS_UPDATE) && inst_version(a->id, rec, sizeof rec)) { float rw2 = pill_w("Remove", false) + 24; if (pill(x, y, rw2, 40, "Remove", -1, 0)) { scr = S_CONFIRM; sfx_note(SFX_SELECT); return; } x += rw2 + 10; }
       if (a->source[0]) { float qw = pill_w(a->osc ? "Page" : "Source", false) + 16; if (pill(RM - qw, y, qw, 40, a->osc ? "Page" : "Source", -1, 0)) { qr_open = true; sfx_note(SFX_PAGE); } } }
     hint("A Select   B Back   Up Down Scroll");
 }

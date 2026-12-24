@@ -38,12 +38,42 @@ static bool rec_read(const char *id, char *ver, size_t vn, Lines *files, Lines *
 
 bool inst_version(const char *id, char *buf, size_t n) { buf[0] = 0; return rec_read(id, buf, n, NULL, NULL); }
 
+static bool card_file(const App *a, const char *name, char *p, size_t n)
+{
+    snprintf(p, n, "%sapps/%s/%s", SD_ROOT, a->folder, name);
+    struct stat st; return stat(p, &st) == 0 && S_ISREG(st.st_mode);
+}
+
+/* The <version> line of the app's meta.xml, the same one the Homebrew Channel shows. */
+static void meta_version(const App *a, char *buf, size_t n)
+{
+    buf[0] = 0;
+    char p[200]; if (!card_file(a, "meta.xml", p, sizeof p)) return;
+    FILE *f = fopen(p, "rb"); if (!f) return;
+    char x[4096]; size_t got = fread(x, 1, sizeof x - 1, f); fclose(f); x[got] = 0;
+    const char *s = strstr(x, "<version>"); if (!s) return;
+    s += 9;
+    while (*s == ' ' || *s == '\t' || *s == '\r' || *s == '\n') s++;
+    const char *e = strchr(s, '<'); if (!e) return;
+    while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n')) e--;
+    snprintf(buf, n, "%.*s", (int)(e - s), s);
+}
+
+void inst_card_version(const App *a, char *buf, size_t n)
+{
+    if (!inst_version(a->id, buf, n)) meta_version(a, buf, n);
+}
+
 int inst_state(const App *a)
 {
     char v[24];
     if (inst_version(a->id, v, sizeof v)) return ver_cmp(a->version, v) > 0 ? IS_UPDATE : IS_OK;
     char p[200]; snprintf(p, sizeof p, "%sapps/%s", SD_ROOT, a->folder);
-    struct stat st; return stat(p, &st) == 0 && S_ISDIR(st.st_mode) ? IS_OTHER : IS_NONE;
+    struct stat st; if (stat(p, &st) || !S_ISDIR(st.st_mode)) return IS_NONE;
+    if (!card_file(a, "boot.dol", p, sizeof p) && !card_file(a, "boot.elf", p, sizeof p)) return IS_OTHER;
+    meta_version(a, v, sizeof v);
+    /* without a number on both sides there is nothing to compare, so no update is offered */
+    return strpbrk(v, "0123456789") && ver_cmp(a->version, v) > 0 ? IS_UPDATE : IS_OK;
 }
 
 struct InstTx { FILE *f; char id[40]; Lines old; bool loaded; };
