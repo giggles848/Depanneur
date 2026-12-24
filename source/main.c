@@ -1093,6 +1093,8 @@ int main(int argc, char **argv)
     WPAD_Rumble(WPAD_CHAN_0, 0);
     music_stop(); audio_shutdown();
     net_cancel = 1; th_run = false;
+    for (int i = 0; i < 300 && (th_busy || job_state == 1); i++) usleep(10000);     /* up to 3 seconds for background work to stop */
+    WPAD_Shutdown();        /* no more remote input may arrive while memory is being freed */
     /* KEYBOARD_Deinit is not called: it waits for the keyboard thread, which sits in a blocking USB read until a key is pressed. */
     GRRLIB_Exit();
     SYS_ResetSystem(exit_kind ? SYS_POWEROFF : SYS_RETURNTOMENU, 0, 0);
