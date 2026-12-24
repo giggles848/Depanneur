@@ -204,7 +204,7 @@ int repo_add_osc(const char *json, size_t len)
         json_t *d = json_object_get(e, "description");
         char text[700];
         jstr(d, "short", a->shortd, sizeof a->shortd); jstr(d, "long", text, sizeof text);
-        snprintf(a->longd, sizeof a->longd, "From Open Shop Channel. %s", text[0] ? text : a->shortd);
+        snprintf(a->longd, sizeof a->longd, "%s", text[0] ? text : a->shortd);
         snprintf(a->source, sizeof a->source, "https://oscwii.org/library/app/%s", a->id);
         json_array_foreach(json_object_get(e, "peripherals"), k, v) {
             const char *p = json_string_value(v), *nm = p ? device_name(p) : NULL;
