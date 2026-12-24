@@ -7,7 +7,7 @@
 #include "store.h"
 #include "zipx.h"
 
-#define MAX_LINES 6000
+#define MAX_LINES 9000
 
 static void rec_path(const char *id, char *out, size_t n) { snprintf(out, n, "%s/%s.txt", INST_DIR, id); }
 

@@ -1,12 +1,12 @@
 # Depanneur
 
-An app store for Wii homebrew. It installs, updates and removes apps from an app list you host.
+An app store for Wii homebrew. It installs, updates and removes apps from an app list you host, along with everything on [Open Shop Channel](https://oscwii.org).
 
 ## Features
 
 - Categories, search and sorting.
 - Install, update, reinstall and remove.
-- Checks every download against its SHA-256 before unpacking.
+- Checks every download against its checksum before unpacking.
 - Removing an app leaves its save files.
 - Works with the Wii Remote or a USB keyboard.
 

@@ -36,6 +36,12 @@ and of the FreeType Team.
 
 The list of trusted root certificates comes from Mozilla's CA store.
 
+APPS
+
+Apps marked "From Open Shop Channel" come from the Open Shop Channel
+repository (https://oscwii.org) through its public API. Each one belongs to its
+own authors.
+
 ART, SOUND AND FONTS
 
 Background music: "Kokuhaku" (data/theme.ogg), an original song by giggles,

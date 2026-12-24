@@ -21,6 +21,6 @@ Open an issue with the "Submit an app" form. You'll need:
 
 The zip can unpack like `apps/yourapp/boot.dol`, or hold one folder with `boot.dol` in it.
 
-To update, put out a new release with a higher version number. It shows up within about an hour.
+To update, put out a new release with a higher version number. It usually shows up within a few minutes.
 
 Apps that break a rule or stop working get removed.

@@ -25,6 +25,7 @@
 #include "net.h"
 #include "store.h"
 #include "repo.h"
+#include "md5file.h"
 #include "inst.h"
 #include "zipx.h"
 #include "sha256.h"
@@ -283,7 +284,7 @@ static volatile int job_phase, job_df, job_tf;       /* 0 connecting, 1 download
 static volatile size_t job_got; static volatile double job_total;
 static int job_i; static char job_name[48]; static int upd_list[MAX_APPS], upd_n, upd_done;
 static lwp_t jthr; static bool jthr_live = false;
-static char *g_body = NULL; static size_t g_blen = 0; static bool list_pending = false, list_offline = false;
+static char *g_body = NULL; static size_t g_blen = 0; static char *g_osc = NULL; static size_t g_olen = 0; static bool list_pending = false, list_offline = false;
 static int err_code, err_retry = -1, err_back = S_STORE, err_arg;
 static Release newer; static bool have_newer, self_done;
 
@@ -300,8 +301,36 @@ static int do_list(void)
         if ((rc != -103 && rc != -102) || net_cancel) break;
         usleep(500000);
     }
+    /* Open Shop Channel next. If it cannot be reached, the saved copy of its list is used. */
+    free(g_osc); g_osc = NULL; g_olen = 0;
+    if (!rc && !net_cancel) {
+        char err[120] = "";
+        if (http_get(OSC_LIST_URL, 2 * 1024 * 1024, (u8 **)&g_osc, &g_olen, dl_prog, err, sizeof err)) { free(g_osc); g_osc = NULL; }
+    }
     return rc;
 }
+/* Creates the folders an app asks for (for ROMs, saves and so on) and notes the new ones in the install record. */
+static void make_app_dirs(const App *a, InstTx *tx)
+{
+    for (const char *p = a->dirs; *p;) {
+        const char *e = strchr(p, '\n'); size_t len = e ? (size_t)(e - p) : strlen(p);
+        char raw[200], rel[200], path[220];
+        if (len < sizeof raw) {
+            memcpy(raw, p, len); raw[len] = 0;
+            if (zip_name_ok(raw, rel, sizeof rel)) {
+                for (size_t i = 1; i <= strlen(rel); i++) {
+                    if (rel[i] != '/' && rel[i]) continue;
+                    char c = rel[i]; rel[i] = 0;
+                    snprintf(path, sizeof path, "%s%s", SD_ROOT, rel);
+                    if (mkdir(path, 0777) == 0) inst_log(tx, 'd', rel);
+                    rel[i] = c;
+                }
+            }
+        }
+        p += len + (e ? 1 : 0);
+    }
+}
+
 static int install_one(const App *a)
 {
     job_phase = 1; job_got = 0; job_total = a->size > 0 ? (double)a->size : -1;
@@ -310,16 +339,17 @@ static int install_one(const App *a)
     if (rc) { remove(PKG); return rc; }
     if (net_cancel) { remove(PKG); snprintf(job_err, sizeof job_err, "Stopped"); return -404; }
     job_phase = 2; job_got = 0; job_total = -1;
-    char h[65]; int r = sha256_file(PKG, h, &net_cancel, sha_prog);
+    char h[65]; int r = a->osc ? md5_file(PKG, h, &net_cancel, sha_prog) : sha256_file(PKG, h, &net_cancel, sha_prog);
     if (r == -2) { remove(PKG); snprintf(job_err, sizeof job_err, "Stopped"); return -404; }
     if (r) { remove(PKG); snprintf(job_err, sizeof job_err, "Cannot read the download from the SD card"); return -401; }
-    if (strcmp(h, a->sha)) { remove(PKG); snprintf(job_err, sizeof job_err, "The download does not match the checksum in the list, so nothing was installed."); return -701; }
+    if (strcmp(h, a->osc ? a->md5 : a->sha)) { remove(PKG); snprintf(job_err, sizeof job_err, "The download does not match the checksum in the list, so nothing was installed."); return -701; }
     job_phase = 3; job_df = 0; job_tf = 0;
     InstTx *tx = inst_begin(a);
     if (!tx) { remove(PKG); snprintf(job_err, sizeof job_err, "Cannot write to the SD card"); return -401; }
-    ZipInfo zi; r = zip_extract(PKG, SD_ROOT, a->folder, inst_log, tx, unz_prog, &net_cancel, &zi);
+    ZipInfo zi; r = zip_extract(PKG, SD_ROOT, a->osc ? NULL : a->folder, inst_log, tx, unz_prog, &net_cancel, &zi);
     remove(PKG);
     if (r) { inst_abort(tx); snprintf(job_err, sizeof job_err, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }
+    make_app_dirs(a, tx);
     if (!inst_commit(tx, a, job_err, sizeof job_err)) return -401;
     return 0;
 }
@@ -358,8 +388,12 @@ static void apply_list(void)
     th_pause = true; while (th_busy) usleep(1000);
     char keep[40] = ""; if (sel >= 0 && sel < napps) snprintf(keep, sizeof keep, "%s", apps[sel].id);
     char err[120] = ""; int n = g_body ? repo_parse(g_body, g_blen, err, sizeof err) : -1;
-    if (n >= 0) repo_cache_save(g_body, g_blen);
-    free(g_body); g_body = NULL; list_pending = false;
+    if (n >= 0) {
+        repo_cache_save(g_body, g_blen);
+        if (g_osc && repo_add_osc(g_osc, g_olen) >= 0) repo_osc_cache_save(g_osc, g_olen);
+        else repo_osc_cache_load();
+    }
+    free(g_body); g_body = NULL; free(g_osc); g_osc = NULL; list_pending = false;
     icons_reset(); sel = -1;
     if (n < 0) say(err[0] ? err : "The app list could not be read");
     else for (int i = 0; i < napps; i++) if (keep[0] && !strcmp(apps[i].id, keep)) sel = i;
@@ -627,7 +661,7 @@ static void s_app(void)
     if (qr_open) {                                           /* the source code QR, on top of everything */
         screen_fill(RGBA(5, 22, 48, 170));
         card(CX - 190, 70, 380, 330);
-        text(F_LOGO, 22, "Source code", CX, 102, C_NAVY, "mm");
+        text(F_LOGO, 22, a->osc ? "App page" : "Source code", CX, 102, C_NAVY, "mm");
         qr_draw(a->source, CX, 214, strlen(a->source) <= 56 ? 4 : 3);
         char u[100]; fit(u, sizeof u, F_SEMI, 12, a->source, 340); text(F_SEMI, 12, u, CX, 330, C_GREY, "mm");
         if (pill(CX - 60, 348, 120, 36, "Close", -1, 1) || (pressed & WPAD_BUTTON_B)) { qr_open = false; sfx_note(SFX_BACK); }
@@ -671,7 +705,7 @@ static void s_app(void)
       if (pill(x, y, w, 40, pl, -1, 1) && !busy) { job_start(J_INSTALL, sel, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
       x += w + 10;
       if (stt == IS_OK || stt == IS_UPDATE) { float rw2 = pill_w("Remove", false) + 24; if (pill(x, y, rw2, 40, "Remove", -1, 0)) { scr = S_CONFIRM; sfx_note(SFX_SELECT); return; } x += rw2 + 10; }
-      if (a->source[0]) { float qw = pill_w("Source", false) + 16; if (pill(RM - qw, y, qw, 40, "Source", -1, 0)) { qr_open = true; sfx_note(SFX_PAGE); } } }
+      if (a->source[0]) { float qw = pill_w(a->osc ? "Page" : "Source", false) + 16; if (pill(RM - qw, y, qw, 40, a->osc ? "Page" : "Source", -1, 0)) { qr_open = true; sfx_note(SFX_PAGE); } } }
     hint("A Select   B Back   Up Down Scroll");
 }
 
@@ -868,8 +902,8 @@ static void s_settings(void)
     hint("A Select   B Back");
 }
 static const char *ABOUT_P[2][9] = {
-    { "Depanneur installs Wii homebrew from your own app list.",
-      "Downloads are checked against the SHA-256 in the list.",
+    { "Depanneur installs Wii homebrew from your app list and Open Shop Channel (oscwii.org).",
+      "Every download is checked against the checksum in its list.",
       "The music is Kokuhaku by giggles.",
       "Version " APP_VERSION ".", NULL },
     { "Fonts: Oxanium and Nunito.",

@@ -8,7 +8,7 @@
 #include <zlib.h>
 #include "zipx.h"
 
-#define MAX_ENTRIES   5000
+#define MAX_ENTRIES   8000
 #define MAX_CD_BYTES  (2 * 1024 * 1024)
 #define MAX_TOTAL     (600LL * 1024 * 1024)       /* everything a single package may unpack to */
 #define MAX_NAME      200

@@ -3,6 +3,7 @@
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
+#include <time.h>
 #include <jansson.h>
 #include "repo.h"
 #include "store.h"
@@ -75,6 +76,8 @@ static void needs_text(json_t *arr, char *dst, size_t n)
     }
 }
 
+bool repo_osc_cache_load(void);
+
 int repo_parse(const char *json, size_t len, char *err, size_t errlen)
 {
     json_error_t je;
@@ -117,14 +120,8 @@ int repo_parse(const char *json, size_t len, char *err, size_t errlen)
     return napps;
 }
 
-bool repo_cache_save(const char *json, size_t len)
-{
-    FILE *f = fopen(CACHE_DIR "/list.tmp", "wb"); if (!f) return false;
-    bool ok = fwrite(json, 1, len, f) == len; ok = fclose(f) == 0 && ok;
-    if (!ok) { remove(CACHE_DIR "/list.tmp"); return false; }
-    remove(CACHE_DIR "/list.json");
-    return rename(CACHE_DIR "/list.tmp", CACHE_DIR "/list.json") == 0;
-}
+static bool save_copy(const char *json, size_t len, const char *path);
+bool repo_cache_save(const char *json, size_t len) { return save_copy(json, len, CACHE_DIR "/list.json"); }
 
 bool repo_cache_load(char *err, size_t errlen)
 {
@@ -134,6 +131,118 @@ bool repo_cache_load(char *err, size_t errlen)
     char *b = malloc((size_t)n); if (!b) { fclose(f); return false; }
     bool ok = fread(b, 1, (size_t)n, f) == (size_t)n; fclose(f);
     int rc = ok ? repo_parse(b, (size_t)n, err, errlen) : -1; free(b);
+    if (rc >= 0) repo_osc_cache_load();
+    return rc >= 0;
+}
+
+static void url_of(json_t *asset, char *dst, size_t n)
+{
+    jstr(asset, "url", dst, n); if (!url_ok(dst)) dst[0] = 0;
+}
+
+static const char *device_name(const char *s)
+{
+    static const char *N[][2] = { { "wii_remote", "Wii Remote" }, { "nunchuk", "Nunchuk" }, { "classic_controller", "Classic Controller" },
+        { "gamecube_controller", "GameCube Controller" }, { "usb_keyboard", "USB Keyboard" }, { "sdhc", "SDHC" }, { "wii_zapper", "Wii Zapper" } };
+    for (size_t i = 0; i < sizeof N / sizeof N[0]; i++) if (!strcmp(s, N[i][0])) return N[i][1];
+    return NULL;
+}
+
+/* The folders an app wants on the card. A folder that only repeats the zip's own wrapper (it has an apps folder
+   inside it) is left out. */
+static void osc_dirs(json_t *arr, char *dst, size_t n)
+{
+    dst[0] = 0; if (!json_is_array(arr)) return;
+    size_t i, j; json_t *v, *w;
+    for (int inside = 0; inside < 2; inside++)          /* folders outside apps first, in case they do not all fit */
+    json_array_foreach(arr, i, v) {
+        const char *d = json_string_value(v); if (!d) continue;
+        while (*d == '/') d++;
+        if (!*d || inside != !strncmp(d, "apps/", 5)) continue;
+        size_t top = strcspn(d, "/"); bool wrapper = false;
+        json_array_foreach(arr, j, w) {
+            const char *o = json_string_value(w); if (!o) continue;
+            while (*o == '/') o++;
+            if (strncmp(d, "apps", top) && !strncmp(o, d, top) && !strncmp(o + top, "/apps", 5) && (o[top + 5] == 0 || o[top + 5] == '/')) wrapper = true;
+        }
+        size_t l = strlen(dst);
+        if (!wrapper && l + strlen(d) + 2 < n) snprintf(dst + l, n - l, "%s\n", d);
+    }
+}
+
+int repo_add_osc(const char *json, size_t len)
+{
+    json_error_t je;
+    json_t *arr = json_loadb(json, len, 0, &je);
+    if (!json_is_array(arr) || !apps) { json_decref(arr); return -1; }
+    int own = napps, added = 0;
+    size_t i, k; json_t *e, *v;
+    json_array_foreach(arr, i, e) {
+        if (napps >= MAX_APPS) { list_skipped++; continue; }
+        App *a = &apps[napps];
+        memset(a, 0, sizeof *a);
+        json_t *as = json_object_get(e, "assets"), *zip = json_object_get(as, "archive");
+        jstr(e, "slug", a->id, sizeof a->id); jstr(e, "name", a->name, sizeof a->name);
+        url_of(zip, a->zip, sizeof a->zip); url_of(json_object_get(as, "icon"), a->icon, sizeof a->icon);
+        jstr(zip, "hash", a->md5, sizeof a->md5);
+        for (char *p = a->md5; *p; p++) *p = (char)tolower((unsigned char)*p);
+        if (!id_ok(a->id) || !a->name[0] || !a->zip[0] || strlen(a->md5) != 32 || !strcasecmp(a->id, "depanneur")) continue;
+        bool skip = false;
+        for (int n = 0; n < napps; n++) if (!strcasecmp(apps[n].id, a->id) || (n < own && !strcasecmp(apps[n].folder, a->id))) skip = true;
+        json_array_foreach(json_object_get(e, "flags"), k, v) {
+            const char *f = json_string_value(v); if (!f) continue;
+            if (!strcmp(f, "WRITES_TO_NAND")) a->nand = true;
+            if (!strcmp(f, "DEPRECATED")) skip = true;
+        }
+        if (skip) continue;
+        a->osc = true;
+        snprintf(a->folder, sizeof a->folder, "%s", a->id);
+        jstr(e, "author", a->author, sizeof a->author); jstr(e, "version", a->version, sizeof a->version);
+        jstr(e, "category", a->category, sizeof a->category);
+        if (a->category[0]) a->category[0] = (char)toupper((unsigned char)a->category[0]);
+        else snprintf(a->category, sizeof a->category, "Other");
+        json_t *d = json_object_get(e, "description");
+        char text[700];
+        jstr(d, "short", a->shortd, sizeof a->shortd); jstr(d, "long", text, sizeof text);
+        snprintf(a->longd, sizeof a->longd, "From Open Shop Channel. %s", text[0] ? text : a->shortd);
+        snprintf(a->source, sizeof a->source, "https://oscwii.org/library/app/%s", a->id);
+        json_array_foreach(json_object_get(e, "peripherals"), k, v) {
+            const char *p = json_string_value(v), *nm = p ? device_name(p) : NULL;
+            size_t l = strlen(a->needs);
+            if (nm && !strstr(a->needs, nm) && l + strlen(nm) + 3 < sizeof a->needs) snprintf(a->needs + l, sizeof a->needs - l, "%s%s", l ? ", " : "", nm);
+        }
+        json_t *sz = json_object_get(zip, "size"); if (json_is_integer(sz) && json_integer_value(sz) > 0) a->size = (long long)json_integer_value(sz);
+        json_t *rd = json_object_get(e, "release_date");
+        if (json_is_integer(rd) && json_integer_value(rd) > 0) {
+            time_t t = (time_t)json_integer_value(rd); struct tm *tm = gmtime(&t);
+            if (tm) strftime(a->date, sizeof a->date, "%Y-%m-%d", tm);
+        }
+        osc_dirs(json_object_get(e, "subdirectories"), a->dirs, sizeof a->dirs);
+        napps++; added++;
+    }
+    json_decref(arr);
+    return added;
+}
+
+static bool save_copy(const char *json, size_t len, const char *path)
+{
+    FILE *f = fopen(CACHE_DIR "/list.tmp", "wb"); if (!f) return false;
+    bool ok = fwrite(json, 1, len, f) == len; ok = fclose(f) == 0 && ok;
+    if (!ok) { remove(CACHE_DIR "/list.tmp"); return false; }
+    remove(path);
+    return rename(CACHE_DIR "/list.tmp", path) == 0;
+}
+
+bool repo_osc_cache_save(const char *json, size_t len) { return save_copy(json, len, CACHE_DIR "/osc.json"); }
+
+bool repo_osc_cache_load(void)
+{
+    FILE *f = fopen(CACHE_DIR "/osc.json", "rb"); if (!f) return false;
+    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+    if (n <= 0 || n > 2 * 1024 * 1024) { fclose(f); return false; }
+    char *b = malloc((size_t)n); if (!b) { fclose(f); return false; }
+    bool ok = fread(b, 1, (size_t)n, f) == (size_t)n; fclose(f);
+    int rc = ok ? repo_add_osc(b, (size_t)n) : -1; free(b);
     return rc >= 0;
 }
 

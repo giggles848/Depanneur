@@ -5,7 +5,10 @@
 
 /* The app list is one JSON file written by hand (see repo/README.md for the format). Every text field is cut to
    fit and reduced to plain ASCII, and entries with a missing or unsafe id, address or checksum are skipped. */
-#define MAX_APPS 300
+#define MAX_APPS 800
+
+/* Apps from Open Shop Channel are added after the ones in the list. */
+#define OSC_LIST_URL "https://hbb1.oscwii.org/api/v4/contents"
 
 typedef struct {
     char id[40];            /* letters, digits, - and _ only: it names the install record on the SD card */
@@ -15,6 +18,9 @@ typedef struct {
     char zip[240], icon[240], sha[65];
     long long size;         /* bytes of the zip, 0 if not given */
     bool nand;              /* the app says it writes to the Wii's internal memory */
+    char md5[33];           /* used in place of sha for Open Shop Channel apps */
+    char dirs[1024];         /* folders to create after unpacking, one per line, no leading slash */
+    bool osc;               /* from Open Shop Channel */
 } App;
 
 extern App *apps;
@@ -27,6 +33,11 @@ extern int list_skipped;         /* entries ignored because they were not valid 
 int repo_parse(const char *json, size_t len, char *err, size_t errlen);
 bool repo_cache_save(const char *json, size_t len);
 bool repo_cache_load(char *err, size_t errlen);           /* parses the saved copy */
+/* Adds the Open Shop Channel list to the apps already loaded, leaving out any the list already has.
+   Returns the number added, or -1 if the text is not that list. */
+int  repo_add_osc(const char *json, size_t len);
+bool repo_osc_cache_save(const char *json, size_t len);
+bool repo_osc_cache_load(void);
 void repo_sort(int *order, int n, int mode);               /* 0 name, 1 newest first */
 void ascii_fold(const char *in, char *out, size_t n);
 int  ver_cmp(const char *a, const char *b);                /* <0 if a is older than b, 0 same, >0 newer */
