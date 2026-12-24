@@ -112,9 +112,11 @@ def update(app):
     if url == app.get("zip") and digest == app.get("sha256"):
         return False
     check_zip(data, app.get("folder"))
+    tag = release["tag_name"].lstrip("vV")
     app.update(zip=url, sha256=digest, size=len(data),
-               version=release["tag_name"].lstrip("vV"),
                date=asset["updated_at"][:10])
+    if re.search(r"\d", tag):    # a tag such as "latest" is not a version
+        app["version"] = tag
     return True
 
 
