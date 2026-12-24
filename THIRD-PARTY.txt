@@ -7,6 +7,7 @@ Mbed TLS 3.6.6 (Apache 2.0 or GPL 2.0 or later, used under Apache 2.0),
 
 QR Code generator library by Project Nayuki (MIT),
   https://www.nayuki.io/page/qr-code-generator-library
+  License text is in licenses/qrcodegen-MIT.txt.
 
 jansson (MIT), https://github.com/akheron/jansson
 
@@ -19,10 +20,13 @@ liblzma from XZ Utils (public domain or 0BSD, depending on the version),
 
 libogc by Michael Wiedenbauer and Dave Murphy (zlib-style license),
   https://github.com/devkitPro/libogc
-  Includes the Wii Remote code (wiiuse) and file
-  system code (libfat). Its license file says the threading code was derived
-  from RTEMS (BSD 2-clause license, copyright On-Line Applications Research
-  Corporation and Eric Valette).
+  Includes the Wii Remote code (wiiuse). Its license file says the threading
+  code was derived from RTEMS (BSD 2-clause license, copyright On-Line
+  Applications Research Corporation and Eric Valette).
+
+The file system code (libfat) is libdvm by fincs, devkitPro (Zope Public
+  License 2.1, in licenses/libdvm-ZPL-2.1.txt), with FatFs by ChaN (BSD-style
+  license), http://elm-chan.org/fsw/ff/
 
 libwiikeyboard, part of libogc, by Guillaume Davy, Brian Johnson and dhewg
   (zlib-style license). Its key symbol table comes
@@ -34,7 +38,7 @@ GRRLIB (MIT), https://github.com/GRRLIB/GRRLIB
 Libraries from the devkitPro package repository:
   FreeType (FreeType License), libpng (PNG Reference Library License),
   libjpeg-turbo (IJG and BSD-style licenses), zlib (zlib license),
-  bzip2 (BSD-style), brotli (MIT),
+  bzip2 (BSD-style), brotli (MIT, licenses/brotli-MIT.txt),
   Tremor, the integer Ogg Vorbis decoder, and libogg (BSD 3-clause,
   copyright the Xiph.Org Foundation). License text is in licenses/xiph.txt.
 
