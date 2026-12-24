@@ -69,7 +69,8 @@ def layout(names, folder):
         return "", ""
     want = folder.lower() + "/"
     boot = ("boot.dol", "boot.elf")
-    dirs, wraps = set(), set()
+    dirs, wraps, bares = set(), set(), set()
+    name = want[len("apps/"):]
     for n in low:
         first, slash, rest = n.partition("/")
         if not slash:
@@ -79,10 +80,14 @@ def layout(names, folder):
             dirs.add(first + "/")
         elif rest.startswith(want) and rest[len(want):] in boot:
             wraps.add(first + "/")
+        elif rest.startswith(name) and rest[len(name):] in boot:
+            bares.add(first + "/")
     if len(wraps) == 1:
         return wraps.pop(), ""
     if not wraps and len(dirs) == 1:
         return dirs.pop(), folder + "/"
+    if not wraps and not dirs and len(bares) == 1:
+        return bares.pop(), "apps/"
     return "", ""
 
 

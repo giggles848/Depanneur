@@ -579,6 +579,52 @@
       "size": 540485698,
       "writes_to_nand": false,
       "icon": "https://raw.githubusercontent.com/quatric/FNFWii/main/apps/FNFWii/icon.png"
+    },
+    {
+      "id": "pictochat",
+      "name": "PictoChat",
+      "zip": "https://github.com/quatric/PictoChat-Client/releases/download/v1.6.0/PictoChat-Wii.zip",
+      "sha256": "f8daf944266d95a474048d339186e52aa2ba08fd037c31184a88f0865f629c01",
+      "folder": "apps/PictoChat",
+      "repo": "quatric/PictoChat-Client",
+      "file": "PictoChat-Wii.zip",
+      "author": "quatric",
+      "version": "1.6.0",
+      "category": "Utilities",
+      "date": "2026-12-22",
+      "short": "PictoChat on your Wii",
+      "long": "A Wii client for PictoChat Online by ayunami2000. Write and draw in chat rooms. Public rooms are public and logged.",
+      "source": "https://github.com/quatric/PictoChat-Client",
+      "needs": [
+        "Wii Remote",
+        "SD card",
+        "Internet"
+      ],
+      "size": 1839331,
+      "writes_to_nand": false,
+      "icon": "https://raw.githubusercontent.com/quatric/PictoChat-Client/main/wii/apps/PictoChat/icon.png"
+    },
+    {
+      "id": "pacthemanx",
+      "name": "Pac the Man X",
+      "zip": "https://github.com/quatric/PactheManX/releases/download/v1.1.1/pacx-wii.zip",
+      "sha256": "197afebded1cae7efdc180978f108e6c0c2ac9a1e3884d8e8c568104e0251cab",
+      "folder": "apps/pacx",
+      "repo": "quatric/PactheManX",
+      "author": "quatric",
+      "version": "1.1.1",
+      "category": "Games",
+      "date": "2026-11-10",
+      "short": "Maze game with a level editor",
+      "long": "A Wii port of McSebi Software's Pac the Man X, with its level editor. One or two players.",
+      "source": "https://github.com/quatric/PactheManX",
+      "needs": [
+        "Wii Remote",
+        "SD card"
+      ],
+      "size": 20204887,
+      "writes_to_nand": false,
+      "icon": "https://raw.githubusercontent.com/quatric/PactheManX/main/apps/pacx/icon.png"
     }
   ]
 }

@@ -73,8 +73,8 @@ static int is_boot(const char *s) { return !strcasecmp(s, "boot.dol") || !strcas
    tools/update_apps.py follows the same rules. */
 static void find_layout(const Ent *ent, unsigned count, const char *folder, char *strip, size_t sn, char *add, size_t an)
 {
-    char want[80], dir[MAX_NAME + 8] = "", wrap[MAX_NAME + 8] = "";
-    int dirs = 0, wraps = 0;
+    char want[80], dir[MAX_NAME + 8] = "", wrap[MAX_NAME + 8] = "", bare[MAX_NAME + 8] = "";
+    int dirs = 0, wraps = 0, bares = 0;
     strip[0] = add[0] = 0;
     if (!folder || !folder[0]) return;
     for (unsigned i = 0; i < count; i++)
@@ -93,10 +93,15 @@ static void find_layout(const Ent *ent, unsigned count, const char *folder, char
             int len = (int)(s - z->name) + 1;
             if (wraps && ((int)strlen(wrap) != len || strncasecmp(wrap, z->name, (size_t)len))) wraps++;
             else if (!wraps) { snprintf(wrap, sizeof wrap, "%.*s", len, z->name); wraps = 1; }
+        } else if (!strncasecmp(s + 1, want + 5, strlen(want + 5)) && is_boot(s + 1 + strlen(want + 5))) {   /* W/folder/boot.dol */
+            int len = (int)(s - z->name) + 1;
+            if (bares && ((int)strlen(bare) != len || strncasecmp(bare, z->name, (size_t)len))) bares++;
+            else if (!bares) { snprintf(bare, sizeof bare, "%.*s", len, z->name); bares = 1; }
         }
     }
     if (wraps == 1) snprintf(strip, sn, "%s", wrap);
     else if (!wraps && dirs == 1) { snprintf(strip, sn, "%s", dir); snprintf(add, an, "%s", want); }
+    else if (!wraps && !dirs && bares == 1) { snprintf(strip, sn, "%s", bare); snprintf(add, an, "apps/"); }
 }
 
 int zip_extract(const char *zip_path, const char *root, const char *folder, zip_log_fn log, void *ctx, zip_prog_fn prog, volatile int *cancel, ZipInfo *info)
