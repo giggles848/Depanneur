@@ -377,7 +377,8 @@
         "SD card"
       ],
       "size": 313273097,
-      "writes_to_nand": false
+      "writes_to_nand": false,
+      "repo": "quatric/Vertrix2"
     },
     {
       "id": "minivmac",
@@ -556,6 +557,28 @@
       ],
       "size": 326743,
       "writes_to_nand": false
+    },
+    {
+      "id": "fnfwii",
+      "name": "Friday Night Funkin'",
+      "zip": "https://github.com/quatric/FNFWii/releases/download/v0.1.6/FNFWii.zip",
+      "sha256": "c33de7aa11d43f661334eaa726da852904811679701a60b470cc7903b3f65fc7",
+      "folder": "apps/FNFWii",
+      "repo": "quatric/FNFWii",
+      "author": "quatric",
+      "version": "0.1.6",
+      "category": "Games",
+      "date": "2026-12-03",
+      "short": "The rhythm game, on your Wii",
+      "long": "A Wii port of Friday Night Funkin' with story mode and freeplay. This is a large download.",
+      "source": "https://github.com/quatric/FNFWii",
+      "needs": [
+        "Wii Remote",
+        "SD card"
+      ],
+      "size": 540485698,
+      "writes_to_nand": false,
+      "icon": "https://raw.githubusercontent.com/quatric/FNFWii/main/apps/FNFWii/icon.png"
     }
   ]
 }

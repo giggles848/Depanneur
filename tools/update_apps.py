@@ -9,7 +9,7 @@ if that is still not enough. Entries without "repo" are left as they are.
 """
 import datetime, hashlib, io, json, os, re, sys, urllib.request, zipfile
 
-LIMIT = 256 * 1024 * 1024
+LIMIT = 2048 * 1024 * 1024
 
 
 def fetch(url, token=None):
