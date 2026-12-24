@@ -49,6 +49,162 @@
       ],
       "size": 4544751,
       "writes_to_nand": false
+    },
+    {
+      "id": "asciiodyssey",
+      "name": "ASCII Odyssey",
+      "zip": "https://github.com/cmyksoda/ASCII-Odyssey/releases/download/v1.1.0/ASCII-Odyssey.zip",
+      "sha256": "f82a3a1d922db6a4c2b4c2c199e25adfeea65b8e3a903790d60cf04af8f7db4d",
+      "folder": "apps/asciiodyssey",
+      "repo": "cmyksoda/ASCII-Odyssey",
+      "author": "cmyksoda",
+      "version": "1.1.0",
+      "category": "Music",
+      "date": "2026-11-11",
+      "short": "Generative music and ASCII visuals",
+      "long": "Press Start and get a new tracker song made from a seed, with a light show drawn in text that moves to the beat. Ten genres, a hundred scenes and sixty color palettes.",
+      "source": "https://github.com/cmyksoda/ASCII-Odyssey",
+      "icon": "https://raw.githubusercontent.com/cmyksoda/ASCII-Odyssey/main/hbc/icon.png",
+      "needs": [
+        "Wii Remote",
+        "SD card"
+      ],
+      "size": 777953,
+      "writes_to_nand": false
+    },
+    {
+      "id": "birdbeans",
+      "name": "Bird & Beans GX",
+      "zip": "https://github.com/cmyksoda/Bird-and-Beans-GX/releases/download/v1.1.0/Bird-and-Beans-GX.zip",
+      "sha256": "a06a2da474faf645f0198aa2e917a433d5d56f6a0a82d43fe2fcdae9c8627c21",
+      "folder": "apps/birdbeans",
+      "repo": "cmyksoda/Bird-and-Beans-GX",
+      "author": "cmyksoda",
+      "version": "1.1.0",
+      "category": "Games",
+      "date": "2026-11-02",
+      "short": "Bird & Beans / Pyoro on your Wii",
+      "long": "A Wii port of Bird & Beans (Pyoro) with both games. You need your own USA DSiWare ROM. Put it beside boot.dol.",
+      "source": "https://github.com/cmyksoda/Bird-and-Beans-GX",
+      "icon": "https://raw.githubusercontent.com/cmyksoda/Bird-and-Beans-GX/main/assets/icon.png",
+      "needs": [
+        "SD card",
+        "Your own ROM"
+      ],
+      "size": 3033781,
+      "writes_to_nand": false
+    },
+    {
+      "id": "paperplane",
+      "name": "Paper Airplane Chase GX",
+      "zip": "https://github.com/cmyksoda/Paper-Airplane-Chase-GX/releases/download/v1.1.0/Paper-Airplane-Chase-GX.zip",
+      "sha256": "8b19cd23b2fc7b9d6fa840da47248ddfb8009cc62a3815170a874b011c5143a8",
+      "folder": "apps/paperplane",
+      "repo": "cmyksoda/Paper-Airplane-Chase-GX",
+      "author": "cmyksoda",
+      "version": "1.1.0",
+      "category": "Games",
+      "date": "2026-11-02",
+      "short": "Paper Airplane Chase on your Wii",
+      "long": "A Wii port of Paper Airplane Chase with Endless, Time Attack and two player Race. You need your own USA DSiWare ROM. Put it beside boot.dol.",
+      "source": "https://github.com/cmyksoda/Paper-Airplane-Chase-GX",
+      "icon": "https://raw.githubusercontent.com/cmyksoda/Paper-Airplane-Chase-GX/main/assets/icon.png",
+      "needs": [
+        "SD card",
+        "Your own ROM"
+      ],
+      "size": 417736,
+      "writes_to_nand": false
+    },
+    {
+      "id": "vbcgx",
+      "name": "VBoy Color GX",
+      "zip": "https://github.com/cmyksoda/vbcgx/releases/download/v2.1.0/vbcgx.zip",
+      "sha256": "af000844d340f85c112f0388cdee434f8ccd11f31818ee84ce88572471740815",
+      "folder": "apps/vbcgx",
+      "repo": "cmyksoda/vbcgx",
+      "file": "vbcgx.zip",
+      "author": "cmyksoda",
+      "version": "2.1.0",
+      "category": "Emulators",
+      "date": "2026-12-12",
+      "short": "Virtual Boy emulator, in color",
+      "long": "A Virtual Boy emulator for Wii that adds color. No games included. Put your own in vbcgx/roms.",
+      "source": "https://github.com/cmyksoda/vbcgx",
+      "icon": "https://raw.githubusercontent.com/cmyksoda/vbcgx/main/hbc/icon.png",
+      "needs": [
+        "SD card",
+        "Your own games"
+      ],
+      "size": 6445270,
+      "writes_to_nand": false
+    },
+    {
+      "id": "wiicam",
+      "name": "WiiCam",
+      "zip": "https://github.com/cmyksoda/WiiCam/releases/download/v1.0.0-beta/WiiCam.zip",
+      "sha256": "192563c52fb4b5549672fb641c8963056186bac5d2fc259437895a324388570a",
+      "folder": "apps/wiicam",
+      "repo": "cmyksoda/WiiCam",
+      "author": "cmyksoda",
+      "version": "1.0.0-beta",
+      "category": "Utilities",
+      "date": "2026-10-21",
+      "short": "Use a USB camera on your Wii",
+      "long": "Take photos and record video with a USB camera. Not every camera works.",
+      "source": "https://github.com/cmyksoda/WiiCam",
+      "icon": "https://raw.githubusercontent.com/cmyksoda/WiiCam/main/dist/apps/wiicam/icon.png",
+      "needs": [
+        "Wii Remote",
+        "SD card",
+        "USB camera"
+      ],
+      "size": 615319,
+      "writes_to_nand": false
+    },
+    {
+      "id": "emptyslot",
+      "name": "Empty Slot Creator",
+      "zip": "https://github.com/cmyksoda/Empty-Slot-Creator/releases/download/v1.0.1/EmptySlotCreator-v1.0.1.zip",
+      "sha256": "2bf6d894a775a6c3f72c02845f4d76b4a8fe32dd7c5174dcf7ae1578a433b6b5",
+      "folder": "apps/emptyslot",
+      "repo": "cmyksoda/Empty-Slot-Creator",
+      "author": "cmyksoda",
+      "version": "1.0.1",
+      "category": "Utilities",
+      "date": "2026-11-04",
+      "short": "Make invisible forwarder channels",
+      "long": "Makes a WAD for a channel that looks like an empty slot and opens a homebrew app. Installing the WAD writes to NAND, so have BootMii or Priiloader set up first.",
+      "source": "https://github.com/cmyksoda/Empty-Slot-Creator",
+      "icon": "https://raw.githubusercontent.com/cmyksoda/Empty-Slot-Creator/main/creator/icon.png",
+      "needs": [
+        "SD card",
+        "WAD manager"
+      ],
+      "size": 1836327,
+      "writes_to_nand": false
+    },
+    {
+      "id": "miikit-demo",
+      "name": "MiiKit Demo",
+      "zip": "https://github.com/cmyksoda/MiiKit-Demo/releases/download/v1.0.2/MiiKit-Demo-1.0.2.zip",
+      "sha256": "4a1549085d8626dbb02209b90dbf236e52e464d2225e38bf8db3b1af868b6a4e",
+      "folder": "apps/MiiKit-Demo",
+      "repo": "cmyksoda/MiiKit-Demo",
+      "author": "cmyksoda",
+      "version": "1.0.2",
+      "category": "Utilities",
+      "date": "2026-11-05",
+      "short": "All your Miis, in 3D",
+      "long": "Shows every Mii on your Wii in 3D, with faces and bodies read from the system.",
+      "source": "https://github.com/cmyksoda/MiiKit-Demo",
+      "icon": "https://raw.githubusercontent.com/cmyksoda/MiiKit-Demo/main/hbc/icon.png",
+      "needs": [
+        "Wii Remote",
+        "SD card"
+      ],
+      "size": 3735843,
+      "writes_to_nand": false
     }
   ]
 }
