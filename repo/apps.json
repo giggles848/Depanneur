@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "giggles apps",
-  "updated": "2026-12-21",
+  "updated": "2026-12-23",
   "apps": [
     {
       "id": "archiive",
@@ -25,6 +25,29 @@
         "Internet"
       ],
       "size": 6913891,
+      "writes_to_nand": false
+    },
+    {
+      "id": "runwii",
+      "name": "RunWii",
+      "zip": "https://github.com/giggles848/RunWii/releases/download/v0.1/RunWii.zip",
+      "sha256": "e32c80f872ab43edbacfd5d854fde0769627039b6f018e9126c003be65a5ef72",
+      "folder": "apps/RunWii",
+      "repo": "giggles848/RunWii",
+      "file": "RunWii.zip",
+      "author": "giggles",
+      "version": "0.1",
+      "category": "Games",
+      "date": "2026-12-23",
+      "short": "Run by player_03, on your Wii!",
+      "long": "A Wii port of the Flash game Run by player_03. Hold the Wii Remote sideways. The D-pad moves and 2 jumps.",
+      "source": "https://github.com/giggles848/RunWii",
+      "icon": "https://raw.githubusercontent.com/giggles848/RunWii/main/icon.png",
+      "needs": [
+        "Wii Remote",
+        "SD card"
+      ],
+      "size": 4544751,
       "writes_to_nand": false
     }
   ]
