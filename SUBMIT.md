@@ -19,7 +19,7 @@ Open an issue with the "Submit an app" form. You'll need:
 - your GitHub repo, with a release that has your app as a zip
 - the app's name and what it does
 
-The zip should unpack onto the SD card like `apps/yourapp/boot.dol`.
+The zip can unpack like `apps/yourapp/boot.dol`, or hold one folder with `boot.dol` in it.
 
 To update, put out a new release with a higher version number. It shows up within about an hour.
 

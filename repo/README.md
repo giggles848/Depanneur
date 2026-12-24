@@ -33,7 +33,7 @@
 Only `id`, `name`, `zip` and `sha256` are required.
 
 - `id`: letters, digits, `-` and `_`, up to 39 characters, unique.
-- `zip`: an https link. It unpacks onto the root of the SD card, like `apps/exampleapp/boot.dol`.
+- `zip`: an https link. It unpacks onto the root of the SD card, like `apps/exampleapp/boot.dol`. A zip with one extra folder around `apps`, or just one folder holding `boot.dol`, also works when `folder` is set.
 - `icon`: an https PNG, 128 x 48.
 - `size`: in bytes.
 - `writes_to_nand`: true if the app can write to the Wii's internal memory.

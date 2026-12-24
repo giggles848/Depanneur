@@ -99,7 +99,7 @@ int selfupdate_install(const Release *r, volatile int *phase, net_progress_fn dl
     if (strcasecmp(h, r->sha)) { remove(SELF_ZIP); snprintf(err, errlen, "The download does not match the checksum on GitHub, so nothing was changed."); return -701; }
     *phase = 3;
     mkdirs(STAGE "x");
-    ZipInfo zi; int z = zip_extract(SELF_ZIP, STAGE, NULL, NULL, unz, &net_cancel, &zi);
+    ZipInfo zi; int z = zip_extract(SELF_ZIP, STAGE, NULL, NULL, NULL, unz, &net_cancel, &zi);
     remove(SELF_ZIP);
     if (z) { snprintf(err, errlen, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }
     if (!move_tree(STAGED_APP, ROOT, true) || !swap_program()) { snprintf(err, errlen, "The new files could not be written to the SD card."); return -401; }

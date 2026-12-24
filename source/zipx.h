@@ -17,8 +17,10 @@ typedef struct {
 typedef void (*zip_log_fn)(void *ctx, char kind, const char *rel);
 typedef void (*zip_prog_fn)(int done, int total);
 
-/* root must end with a slash. Returns 0 on success. *cancel (may be NULL) stops the work when it turns non-zero. */
-int zip_extract(const char *zip_path, const char *root, zip_log_fn log, void *ctx, zip_prog_fn prog, volatile int *cancel, ZipInfo *info);
+/* root must end with a slash. folder (may be NULL) is the app's folder name below apps/. When a zip has nothing under
+   apps/ at its top, it is used to find the app inside: W/apps/... loses the W, and W/boot.dol goes to apps/folder/.
+   Returns 0 on success. *cancel (may be NULL) stops the work when it turns non-zero. */
+int zip_extract(const char *zip_path, const char *root, const char *folder, zip_log_fn log, void *ctx, zip_prog_fn prog, volatile int *cancel, ZipInfo *info);
 
 /* Is this a name zip_extract would accept? Writes the cleaned version (forward slashes) to out. */
 int zip_name_ok(const char *in, char *out, size_t outlen);

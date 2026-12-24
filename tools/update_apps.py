@@ -59,6 +59,33 @@ def pick_zip(release, wanted, folder):
     raise ValueError("could not tell which zip to use")
 
 
+def layout(names, folder):
+    """Where the app sits in the zip, as (part to drop, part to put there).
+
+    The same rules as find_layout in source/zipx.c.
+    """
+    low = [n.lower() for n in names]
+    if any(n.startswith("apps/") for n in low):
+        return "", ""
+    want = folder.lower() + "/"
+    boot = ("boot.dol", "boot.elf")
+    dirs, wraps = set(), set()
+    for n in low:
+        first, slash, rest = n.partition("/")
+        if not slash:
+            if n in boot:
+                dirs.add("")
+        elif rest in boot:
+            dirs.add(first + "/")
+        elif rest.startswith(want) and rest[len(want):] in boot:
+            wraps.add(first + "/")
+    if len(wraps) == 1:
+        return wraps.pop(), ""
+    if not wraps and len(dirs) == 1:
+        return dirs.pop(), folder + "/"
+    return "", ""
+
+
 def check_zip(data, folder):
     """Refuse a release that would not install or has moved the app."""
     with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -68,7 +95,9 @@ def check_zip(data, folder):
             raise ValueError("unsafe file name in the zip")
     if folder:
         want = {(folder + "/boot." + ext).lower() for ext in ("dol", "elf")}
-        if not want & {n.lower() for n in names}:
+        drop, add = layout(names, folder)
+        placed = {(add + n[len(drop):]).lower() for n in names if n.lower().startswith(drop)}
+        if not want & placed:
             raise ValueError("no boot.dol or boot.elf in " + folder)
 
 

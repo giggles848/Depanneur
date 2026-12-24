@@ -317,7 +317,7 @@ static int install_one(const App *a)
     job_phase = 3; job_df = 0; job_tf = 0;
     InstTx *tx = inst_begin(a);
     if (!tx) { remove(PKG); snprintf(job_err, sizeof job_err, "Cannot write to the SD card"); return -401; }
-    ZipInfo zi; r = zip_extract(PKG, SD_ROOT, inst_log, tx, unz_prog, &net_cancel, &zi);
+    ZipInfo zi; r = zip_extract(PKG, SD_ROOT, a->folder, inst_log, tx, unz_prog, &net_cancel, &zi);
     remove(PKG);
     if (r) { inst_abort(tx); snprintf(job_err, sizeof job_err, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }
     if (!inst_commit(tx, a, job_err, sizeof job_err)) return -401;

@@ -2,8 +2,8 @@
 <app version="1">
   <name>Depanneur</name>
   <coder>giggles</coder>
-  <version>0.1</version>
-  <release_date>20261221000000</release_date>
+  <version>0.2</version>
+  <release_date>20261224000000</release_date>
   <short_description>An app store for Wii homebrew</short_description>
   <long_description>Install, update and remove Wii homebrew from your own app list.
 

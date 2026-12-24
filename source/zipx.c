@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <stdint.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -65,7 +66,40 @@ static int make_dirs(const char *root, const char *rel, int with_last, zip_log_f
 
 typedef struct { char name[MAX_NAME + 8]; uint32_t crc, csize, usize, off; uint16_t method; int is_dir; int skip; } Ent;
 
-int zip_extract(const char *zip_path, const char *root, zip_log_fn log, void *ctx, zip_prog_fn prog, volatile int *cancel, ZipInfo *info)
+static int is_boot(const char *s) { return !strcasecmp(s, "boot.dol") || !strcasecmp(s, "boot.elf"); }
+
+/* Works out where the app sits in the zip. strip is the leading part to drop (entries outside it are left out) and add
+   is put in its place. Both stay empty when the zip already unpacks onto the card, or when it is not clear.
+   tools/update_apps.py follows the same rules. */
+static void find_layout(const Ent *ent, unsigned count, const char *folder, char *strip, size_t sn, char *add, size_t an)
+{
+    char want[80], dir[MAX_NAME + 8] = "", wrap[MAX_NAME + 8] = "";
+    int dirs = 0, wraps = 0;
+    strip[0] = add[0] = 0;
+    if (!folder || !folder[0]) return;
+    for (unsigned i = 0; i < count; i++)
+        if (!ent[i].skip && !strncasecmp(ent[i].name, "apps/", 5)) return;
+    snprintf(want, sizeof want, "apps/%s/", folder);
+    for (unsigned i = 0; i < count; i++) {
+        const Ent *z = &ent[i];
+        if (z->skip || z->is_dir) continue;
+        const char *s = strchr(z->name, '/');
+        if (!s || (is_boot(s + 1))) {                                      /* boot.dol, or W/boot.dol */
+            if (!s && !is_boot(z->name)) continue;
+            int len = s ? (int)(s - z->name) + 1 : 0;
+            if (dirs && ((int)strlen(dir) != len || strncasecmp(dir, z->name, (size_t)len))) dirs++;
+            else if (!dirs) { snprintf(dir, sizeof dir, "%.*s", len, z->name); dirs = 1; }
+        } else if (!strncasecmp(s + 1, want, strlen(want)) && is_boot(s + 1 + strlen(want))) {   /* W/apps/folder/boot.dol */
+            int len = (int)(s - z->name) + 1;
+            if (wraps && ((int)strlen(wrap) != len || strncasecmp(wrap, z->name, (size_t)len))) wraps++;
+            else if (!wraps) { snprintf(wrap, sizeof wrap, "%.*s", len, z->name); wraps = 1; }
+        }
+    }
+    if (wraps == 1) snprintf(strip, sn, "%s", wrap);
+    else if (!wraps && dirs == 1) { snprintf(strip, sn, "%s", dir); snprintf(add, an, "%s", want); }
+}
+
+int zip_extract(const char *zip_path, const char *root, const char *folder, zip_log_fn log, void *ctx, zip_prog_fn prog, volatile int *cancel, ZipInfo *info)
 {
     memset(info, 0, sizeof *info);
     FILE *f = fopen(zip_path, "rb");
@@ -122,6 +156,23 @@ int zip_extract(const char *zip_path, const char *root, zip_log_fn log, void *ct
         if (total > MAX_TOTAL) { fail(info, "The package is bigger than Depanneur will unpack", NULL); goto done; }
     }
     if (nfiles == 0) { fail(info, "The zip file has no files in it", NULL); goto done; }
+
+    char strip[MAX_NAME + 8], add[80];
+    find_layout(ent, count, folder, strip, sizeof strip, add, sizeof add);
+    if (strip[0] || add[0]) {
+        size_t sl = strlen(strip);
+        nfiles = 0;
+        for (unsigned i = 0; i < count; i++) {
+            Ent *z = &ent[i];
+            if (z->skip) continue;
+            if (strncasecmp(z->name, strip, sl) || !z->name[sl]) { z->skip = 1; continue; }
+            char moved[sizeof add + sizeof z->name], clean[MAX_NAME + 8];
+            snprintf(moved, sizeof moved, "%s%s", add, z->name + sl);
+            if (!zip_name_ok(moved, clean, sizeof clean)) { fail(info, "Refused: unsafe file name", z->name); goto done; }
+            snprintf(z->name, sizeof z->name, "%s", clean);
+            if (!z->is_dir) nfiles++;
+        }
+    }
     info->total = nfiles;
 
     /* second pass: write */
