@@ -5,7 +5,7 @@
   <version>0.2</version>
   <release_date>20261224000000</release_date>
   <short_description>An app store for Wii homebrew</short_description>
-  <long_description>Install, update and remove Wii homebrew from your own app list.
+  <long_description>Install, update and remove Wii homebrew, and add Riivolution mods from GameBanana.
 
 Full credits in THIRD-PARTY.txt.
 </long_description>

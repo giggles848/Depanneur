@@ -18,6 +18,11 @@ void    inst_log(void *tx, char kind, const char *rel);
 bool    inst_commit(InstTx *t, const App *a, char *err, size_t errlen);   /* writes the record, removes files an older version left behind */
 void    inst_abort(InstTx *t);                                            /* forgets the attempt; files already unpacked stay, like a copy made by hand */
 
+/* For mods. inst_foreign says whether a file that is about to be written is already on the card and was not put
+   there by this package; such a file is left out of the record. inst_undo takes back a failed install. */
+int     inst_foreign(void *tx, const char *rel);
+void    inst_undo(InstTx *t);
+
 /* Removes everything the record lists. Returns the number of files deleted, or -1 if there is no record. */
 int  inst_remove(const char *id);
 #endif

@@ -10,6 +10,13 @@ QR Code generator library by Project Nayuki (MIT),
 
 jansson (MIT), https://github.com/akheron/jansson
 
+libarchive 3.8.12 (BSD 2-clause and compatible licenses), used to unpack mods.
+  https://github.com/libarchive/libarchive
+  License text is in licenses/libarchive.txt.
+
+liblzma from XZ Utils (public domain or 0BSD, depending on the version),
+  https://tukaani.org/xz/
+
 libogc by Michael Wiedenbauer and Dave Murphy (zlib-style license),
   https://github.com/devkitPro/libogc
   Includes the Wii Remote code (wiiuse) and file
@@ -41,6 +48,12 @@ APPS
 Apps marked "From Open Shop Channel" come from the Open Shop Channel
 repository (https://oscwii.org) through its public API. Each one belongs to its
 own authors.
+
+MODS
+
+Mod listings, descriptions and downloads come from GameBanana
+(https://gamebanana.com) through its public API. Each mod belongs to its own
+authors.
 
 ART, SOUND AND FONTS
 

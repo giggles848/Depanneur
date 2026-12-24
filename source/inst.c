@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include "inst.h"
@@ -9,11 +10,13 @@
 
 #define MAX_LINES 9000
 
+static int by_len_desc(const void *a, const void *b);
+
 static void rec_path(const char *id, char *out, size_t n) { snprintf(out, n, "%s/%s.txt", INST_DIR, id); }
 
 typedef struct { char **v; int n; } Lines;
 static void lines_add(Lines *l, const char *s) { if (l->n < MAX_LINES) { char *d = strdup(s); if (d) l->v[l->n++] = d; } }
-static bool lines_has(const Lines *l, const char *s) { for (int i = 0; i < l->n; i++) if (!strcmp(l->v[i], s)) return true; return false; }
+static bool lines_has(const Lines *l, const char *s) { for (int i = 0; i < l->n; i++) if (!strcasecmp(l->v[i], s)) return true;          /* the card ignores case */ return false; }
 static void lines_free(Lines *l) { for (int i = 0; i < l->n; i++) free(l->v[i]); free(l->v); l->v = NULL; l->n = 0; }
 static bool lines_init(Lines *l) { l->n = 0; l->v = calloc(MAX_LINES, sizeof(char *)); return l->v != NULL; }
 
@@ -43,12 +46,12 @@ int inst_state(const App *a)
     struct stat st; return stat(p, &st) == 0 && S_ISDIR(st.st_mode) ? IS_OTHER : IS_NONE;
 }
 
-struct InstTx { FILE *f; };
+struct InstTx { FILE *f; char id[40]; Lines old; bool loaded; };
 
 InstTx *inst_begin(const App *a)
 {
-    (void)a;
     InstTx *t = calloc(1, sizeof *t); if (!t) return NULL;
+    snprintf(t->id, sizeof t->id, "%s", a->id);
     t->f = fopen(CACHE_DIR "/newrec.tmp", "w");
     if (!t->f) { free(t); return NULL; }
     return t;
@@ -56,10 +59,41 @@ InstTx *inst_begin(const App *a)
 
 void inst_log(void *tx, char kind, const char *rel)
 {
-    InstTx *t = tx; if (t && t->f) fprintf(t->f, "%c %s\n", kind, rel);
+    InstTx *t = tx; if (t && t->f) { fprintf(t->f, "%c %s\n", kind, rel); fflush(t->f); }     /* on the card at once, so a full card can still be cleaned up */
 }
 
-void inst_abort(InstTx *t) { if (!t) return; if (t->f) fclose(t->f); remove(CACHE_DIR "/newrec.tmp"); free(t); }
+void inst_abort(InstTx *t) { if (!t) return; if (t->f) fclose(t->f); remove(CACHE_DIR "/newrec.tmp"); if (t->old.v) lines_free(&t->old); free(t); }
+
+int inst_foreign(void *tx, const char *rel)
+{
+    InstTx *t = tx; if (!t) return 0;
+    char p[300]; snprintf(p, sizeof p, "%s%s", SD_ROOT, rel);
+    struct stat st; if (stat(p, &st)) return 0;
+    if (!t->loaded) { t->loaded = true; if (lines_init(&t->old)) rec_read(t->id, NULL, 0, &t->old, NULL); }
+    return !(t->old.v && lines_has(&t->old, rel));
+}
+
+void inst_undo(InstTx *t)
+{
+    if (!t) return;
+    if (t->f) fclose(t->f);
+    t->f = NULL;
+    Lines had, dirs, hadd;
+    if (lines_init(&had) && lines_init(&dirs) && lines_init(&hadd)) {
+        rec_read(t->id, NULL, 0, &had, &hadd);
+        FILE *f = fopen(CACHE_DIR "/newrec.tmp", "r"); char ln[260], p[300];
+        while (f && fgets(ln, sizeof ln, f)) {
+            size_t n = strlen(ln); while (n && (ln[n - 1] == '\n' || ln[n - 1] == '\r')) ln[--n] = 0;
+            if (!strncmp(ln, "f ", 2) && !lines_has(&had, ln + 2)) { snprintf(p, sizeof p, "%s%s", SD_ROOT, ln + 2); remove(p); }
+            else if (!strncmp(ln, "d ", 2)) lines_add(&dirs, ln + 2);
+        }
+        if (f) fclose(f);
+        qsort(dirs.v, (size_t)dirs.n, sizeof(char *), by_len_desc);
+        for (int i = 0; i < dirs.n; i++) { snprintf(p, sizeof p, "%s%s", SD_ROOT, dirs.v[i]); rmdir(p); }
+        lines_free(&had); lines_free(&dirs); lines_free(&hadd);
+    }
+    inst_abort(t);
+}
 
 bool inst_commit(InstTx *t, const App *a, char *err, size_t errlen)
 {
@@ -93,7 +127,7 @@ bool inst_commit(InstTx *t, const App *a, char *err, size_t errlen)
         if (!ok) { remove(tp); snprintf(err, errlen, "Cannot save the install record on the SD card"); }
     }
     lines_free(&nf); lines_free(&nd); lines_free(&of); lines_free(&od);
-    remove(CACHE_DIR "/newrec.tmp"); free(t);
+    remove(CACHE_DIR "/newrec.tmp"); if (t->old.v) lines_free(&t->old); free(t);
     return ok;
 }
 

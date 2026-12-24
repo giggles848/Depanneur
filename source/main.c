@@ -32,6 +32,8 @@
 #include "image.h"
 #include "qrcodegen.h"
 #include "selfupdate.h"
+#include "gb.h"
+#include "modx.h"
 
 #define RGB(r, g, b) RGBA(r, g, b, 255)
 #define C_BLUE   RGB(0, 198, 255)      /* background */
@@ -153,7 +155,7 @@ static void qr_draw(const char *txt, float cx, float cy, int mod)
 }
 
 /* ------------------------------------------------------------------ app state */
-enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD, S_SELF };
+enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD, S_SELF, S_MGAMES, S_MLIST, S_MOD, S_MINST, S_MCONFIRM };
 static int scr = S_STORE;
 static bool running = true; static int exit_kind = 0; static bool menu_open = false, exit_confirm = false;
 static char toast[90] = ""; static int toast_t = 0;
@@ -277,7 +279,8 @@ static void go_page(int d)
 static void set_aisle(int a) { aisle = a; page = 0; slide_y = 18; build_view(); sfx_note(SFX_PAGE); }
 
 /* ------------------------------------------------------------------ background jobs: refresh the list, install, update */
-enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF };
+enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF, J_GAMES, J_MODLIST, J_MODINFO, J_MODGET };
+static int m_want = -1, m_want_kind;                /* a mod download waiting for the running job to end */
 #define PKG CACHE_DIR "/package.zip"
 static int job_kind, job_idx, job_rc; static char job_err[160]; static bool job_bg = false, cancelled = false;
 static volatile int job_phase, job_df, job_tf;       /* 0 connecting, 1 downloading, 2 checking, 3 unpacking */
@@ -353,6 +356,7 @@ static int install_one(const App *a)
     if (!inst_commit(tx, a, job_err, sizeof job_err)) return -401;
     return 0;
 }
+#include "mods_jobs.h"
 static void *job_thread(void *arg)
 {
     (void)arg; job_err[0] = 0; job_rc = 0;
@@ -360,6 +364,10 @@ static void *job_thread(void *arg)
     if (!job_rc) {
         if (job_kind == J_LIST) job_rc = do_list();
         else if (job_kind == J_INSTALL) { job_rc = install_one(&apps[job_idx]); }
+        else if (job_kind == J_GAMES) job_rc = mods_games_job();
+        else if (job_kind == J_MODLIST) job_rc = mods_list_job();
+        else if (job_kind == J_MODINFO) job_rc = mods_info_job();
+        else if (job_kind == J_MODGET) job_rc = mods_install_job();
         else if (job_kind == J_CHECK) have_newer = selfupdate_check(&newer);
         else if (job_kind == J_SELF) job_rc = selfupdate_install(&newer, &job_phase, dl_prog, sha_prog, unz_prog, job_err, sizeof job_err);
         else {
@@ -377,6 +385,7 @@ static void job_start(int kind, int idx, bool bg)
     job_kind = kind; job_idx = idx; job_bg = bg; job_state = 1; job_phase = 0; job_got = 0; job_total = -1; job_df = job_tf = 0; net_cancel = 0; cancelled = false;
     if (kind == J_INSTALL) snprintf(job_name, sizeof job_name, "%s", apps[idx].name);
     if (kind == J_SELF) snprintf(job_name, sizeof job_name, "Depanneur");
+    if (kind == J_MODGET) snprintf(job_name, sizeof job_name, "%.47s", m_cur.name);
     if (kind == J_UPDATEALL) { upd_n = 0; upd_done = 0; for (int i = 0; i < napps; i++) if (st_[i] == IS_UPDATE) upd_list[upd_n++] = i; job_i = 0; }
     LWP_CreateThread(&jthr, job_thread, NULL, NULL, 256 * 1024, 64);
     jthr_live = true;
@@ -409,6 +418,8 @@ static void start_list(void)
     else { scr = S_BUSY; icons_start(); job_start(J_LIST, 0, false); }
 }
 
+static bool kb_games;                                  /* the keyboard is asking for a game name */
+static void mods_job_done(void);
 static void job_finish(void)
 {
     LWP_JoinThread(jthr, NULL); jthr_live = false; job_state = 0;
@@ -431,6 +442,7 @@ static void job_finish(void)
         else show_error(job_rc, -1, 0, S_SELF);
         return;
     }
+    if (job_kind >= J_GAMES) { mods_job_done(); return; }
     refresh_states(); build_view();
     if (cancelled || (job_rc == -404 && !strcmp(job_err, "Stopped"))) { scr = job_kind == J_INSTALL ? S_APP : S_STORE; say("Stopped"); return; }
     if (job_rc) { show_error(job_rc, job_kind, job_idx, job_kind == J_INSTALL ? S_APP : S_STORE); return; }
@@ -485,8 +497,16 @@ static void card(float x, float y, float w, float h) { rrect(x, y, w, h, 0, C_NA
 /* ------------------------------------------------------------------ on-screen keyboard for the search box */
 static char kb_buf[40]; static bool kb_shift;
 static int  kb_back = S_STORE;
-static void kb_open(int back) { snprintf(kb_buf, sizeof kb_buf, "%s", query); kb_shift = false; kb_back = back; scr = S_KEYB; }
-static void kb_finish(void) { snprintf(query, sizeof query, "%s", kb_buf); page = 0; if (aisle == 1 || aisle == 2) aisle = 0; build_view(); scr = S_STORE; sfx_note(SFX_PAGE); }
+static void kb_open(int back) { if (back == S_STORE) kb_games = false; snprintf(kb_buf, sizeof kb_buf, "%s", query); kb_shift = false; kb_back = back; scr = S_KEYB; }
+static void mods_start(int kind);
+static void kb_finish(void)
+{
+    if (kb_games) {
+        kb_games = false;
+        if (!kb_buf[0]) { scr = S_MGAMES; return; }
+        snprintf(g_query, sizeof g_query, "%s", kb_buf); mods_start(J_GAMES); return;
+    }
+    snprintf(query, sizeof query, "%s", kb_buf); page = 0; if (aisle == 1 || aisle == 2) aisle = 0; build_view(); scr = S_STORE; sfx_note(SFX_PAGE); }
 static bool kbd_char_ok(char c) { return isalnum((unsigned char)c) || c == ' ' || c == '-' || c == '_' || c == '.' || c == '\'' || c == '+'; }
 static void tail_fit(char *out, size_t n, int f, int sz, const char *s, float maxw) { snprintf(out, n, "%s", s); while (out[0] && tw(f, sz, out) > maxw) memmove(out, out + 1, strlen(out)); }
 static const char *KR[5] = { "1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm", "-_.'+" };
@@ -500,7 +520,7 @@ static void s_keyb(void)
         else if (c == KS_Return || c == KS_KP_Enter) { kb_finish(); return; }
         else if (c >= 32 && c < 127 && kbd_char_ok((char)c) && l < sizeof kb_buf - 2) { kb_buf[l] = (char)c; kb_buf[l + 1] = 0; sfx_note(SFX_KEY); }
     }
-    text(F_SEMI, 14, "Type a name, an author or a word from the description.", LM, 92, C_NAVY, "lm");
+    text(F_SEMI, 14, kb_games ? "Type the name of a Wii game." : "Type a name, an author or a word from the description.", LM, 92, C_NAVY, "lm");
     rrect(LM, 148, CWD, 3, 0, C_NAVY);
     char shown[60], t[60]; snprintf(shown, sizeof shown, "%s%s", kb_buf, (app_t / 30) % 2 ? "|" : " ");
     tail_fit(t, sizeof t, F_BOLD, 20, shown, CWD); text(F_BOLD, 20, t, LM, 128, C_NAVY, "lm");
@@ -523,6 +543,9 @@ static void s_keyb(void)
     if (pill(RM - 130, y, 130, 36, "Search", I_SEARCH, 1) || (pressed & WPAD_BUTTON_PLUS)) kb_finish();
     hint(kbd_seen ? "Type on the keyboard   Enter Search   Esc Cancel" : "A Type   - Delete   + Search   B Cancel");
 }
+
+static void mods_scan_installed(void);
+static bool m_found; static int g_page;
 
 /* ------------------------------------------------------------------ main screen: categories on the left, apps on the right */
 static void aisle_label(int a, char *out, size_t n, int *count)
@@ -595,6 +618,12 @@ static void s_store(void)
     bool more = total > CWD; if (!more) rail_off = 0;
     float tx = more ? LM + 30 : LM - 10, lim = more ? RM - 30 : RM + 10;
     bool cut_off = false;
+    { float w = tw(F_BOLD, 15, "Mods") + 24, x = RM + 10 - w;          /* Mods has its own screens, so its tab stays at the right */
+      bool hv = hit(x, 84, w, 36);
+      rrect(x, 90, w, 30, 0, hv ? C_YELLOW : C_DEEP);
+      text(F_BOLD, 15, "Mods", x + w / 2, 103, hv ? C_NAVY : C_WHITE, "mm");
+      if (click(x, 84, w, 36)) { mods_scan_installed(); m_found = false; g_page = 0; scr = S_MGAMES; sfx_note(SFX_PAGE); return; }
+      lim -= w + 4; if (total > lim - (LM - 10)) { more = true; tx = LM + 30; lim = x - 34; } }
     for (int a = rail_off; a < na; a++) {
         char lb[40]; int cnt; aisle_label(a, lb, sizeof lb, &cnt);
         float w = tw(F_BOLD, 15, lb) + 20;
@@ -608,7 +637,7 @@ static void s_store(void)
     }
     if (more) {
         if (rail_off > 0) { icon_c(I_BACK, LM + 8, 102, 18, C_WHITE, 0); if (click(LM - 6, 84, 30, 36)) { rail_off--; sfx_note(SFX_SELECT); } }
-        if (cut_off) { icon_c(I_BACK, RM - 8, 102, 18, C_WHITE, 180); if (click(RM - 24, 84, 30, 36)) { rail_off++; sfx_note(SFX_SELECT); } }
+        if (cut_off) { icon_c(I_BACK, lim + 18, 102, 18, C_WHITE, 180); if (click(lim + 4, 84, 30, 36)) { rail_off++; sfx_note(SFX_SELECT); } }
     }
 
     /* the list and the panel for the app pointed at */
@@ -732,13 +761,15 @@ static void s_confirm(void)
 static void s_busy(void)
 {
     card(CX - 220, 100, 440, 270);
-    const char *title = job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL ? "Installing" : job_kind == J_CHECK ? "Checking for updates" :
+    const char *title = job_kind == J_GAMES ? "Finding games" : job_kind == J_MODLIST ? "Getting mods" : job_kind == J_MODINFO ? "Opening the mod" :
+                        job_kind == J_MODGET ? "Installing" : job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL ? "Installing" : job_kind == J_CHECK ? "Checking for updates" :
                         job_kind == J_SELF ? "Updating Depanneur" : "Updating your apps";
     text(F_LOGO, 24, title, CX, 138, C_NAVY, "mm");
     spinner(CX, 200, C_NAVY, C_WHITE);
     char m1[100] = "", m2[80] = ""; float frac = -1;
     if (cancelled) snprintf(m1, sizeof m1, "Stopping...");
     else if (job_kind == J_CHECK) snprintf(m1, sizeof m1, "Connecting...");
+    else if (job_kind >= J_GAMES && job_kind <= J_MODINFO) snprintf(m1, sizeof m1, "Asking GameBanana...");
     else if (job_kind == J_LIST) snprintf(m1, sizeof m1, job_phase == 0 ? "Connecting..." : "Getting the app list...");
     else {
         char nm[48]; snprintf(nm, sizeof nm, "%s", job_name);
@@ -757,7 +788,9 @@ static void s_busy(void)
         if (job_phase == 3) snprintf(b, sizeof b, "%d of %d files", job_df, job_tf); else snprintf(b, sizeof b, "%.1f of %.1f MB", job_got / 1048576.0, job_total / 1048576.0);
         text(F_SEMI, 12, b, CX, 318, C_GREY, "mm");
     } else if (job_phase == 1 && job_got > 0) { char b[40]; snprintf(b, sizeof b, "%.1f MB", job_got / 1048576.0); text(F_SEMI, 12, b, CX, 300, C_GREY, "mm"); }
-    if (!cancelled && (pill(CX - 55, 330, 110, 32, job_kind == J_CHECK ? "Skip" : "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) { cancelled = true; net_cancel = 1; }
+    if (!cancelled && (pill(CX - 55, 330, 110, 32, job_kind == J_CHECK ? "Skip" : "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) {
+        if (m_want >= 0) { m_want = -1; scr = m_want_kind == J_MODINFO ? S_MLIST : S_MGAMES; return; }
+        cancelled = true; net_cancel = 1; }
     hint(job_kind == J_CHECK ? "B Skip" : job_kind == J_LIST ? "B Cancel" : "B Cancel   Please keep the Wii on");
 }
 static void s_error(void)
@@ -902,14 +935,14 @@ static void s_settings(void)
     hint("A Select   B Back");
 }
 static const char *ABOUT_P[2][9] = {
-    { "Depanneur installs Wii homebrew from your app list and Open Shop Channel (oscwii.org).",
-      "Every download is checked against the checksum in its list.",
+    { "Depanneur installs Wii homebrew from your app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com).",
+      "Every download is checked against its checksum.",
       "The music is Kokuhaku by giggles.",
       "Version " APP_VERSION ".", NULL },
     { "Fonts: Oxanium and Nunito.",
       "Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors.",
       "Typing sounds: Keyboard Soundpack #1 by unicaegames.",
-      "Code: libogc and libfat, GRRLIB, FreeType, libpng, libjpeg-turbo, zlib, Tremor and libogg, jansson, Mbed TLS, QR Code generator by Project Nayuki. Root certificates from the Mozilla CA store.",
+      "Code: libogc and libfat, GRRLIB, FreeType, libpng, libjpeg-turbo, zlib, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki. Root certificates from the Mozilla CA store.",
       "The full list is in THIRD-PARTY.txt." , NULL, NULL, NULL, NULL } };
 static void s_about(void)
 {
@@ -926,6 +959,8 @@ static void s_about(void)
     else if (pill(RM - 120, 386, 120, 32, "Back", -1, 0) || (pressed & WPAD_BUTTON_MINUS)) { about_pg = 0; sfx_note(SFX_PAGE); }
     hint("A Select   B Back   + - Page");
 }
+
+#include "mods_ui.h"
 
 /* ------------------------------------------------------------------ HOME menu, keyboard keys, main loop */
 static void overlay(void)
@@ -967,7 +1002,7 @@ static void kbd_nav(int dir)                          /* 0 up, 1 down, 2 left, 3
 static void kbd_apply(void)                           /* keys that act like Wii Remote buttons */
 {
     if (kbd_new) { kbd_new = false; say("Keyboard connected"); }
-    bool dpad_screen = scr == S_APP && !menu_open && !qr_open;      /* up and down scroll the description */
+    bool dpad_screen = ((scr == S_APP && !qr_open) || (scr == S_MOD && !m_qr)) && !menu_open;      /* up and down scroll the description */
     if (dpad_screen) { pressed |= kbd_press; held |= kbd_hold; }
     else for (int i = 0; i < 4; i++) {
         if (kbd_hold & ARROW_BTN[i]) { arrow_t[i]++; if ((kbd_press & ARROW_BTN[i]) || (arrow_t[i] > 18 && (arrow_t[i] - 18) % 5 == 0)) kbd_nav(i); }
@@ -1020,11 +1055,13 @@ int main(int argc, char **argv)
         bool modal = menu_open; bool saveA = clickA; u32 saveP = pressed;
         if (modal) { clickA = false; pressed = 0; }
         if (job_state == 2) job_finish();
+        if (m_want >= 0 && job_state == 0) { int k = m_want; m_want = -1; job_start(k, 0, false); scr = S_BUSY; }
         if (list_pending && scr == S_STORE && job_state == 0) apply_list();
         switch (scr) {
         case S_STORE: s_store(); break; case S_APP: s_app(); break; case S_BUSY: s_busy(); break; case S_KEYB: s_keyb(); break;
         case S_SETTINGS: s_settings(); break; case S_ABOUT: s_about(); break; case S_FIT: s_fit(); break; case S_ERROR: s_error(); break;
         case S_CONFIRM: s_confirm(); break; case S_NOSD: s_nosd(); break; case S_SELF: s_self(); break;
+        case S_MGAMES: s_mgames(); break; case S_MLIST: s_mlist(); break; case S_MOD: s_mod(); break; case S_MINST: s_minst(); break; case S_MCONFIRM: s_mconfirm(); break;
         }
         if (modal) { reg_base[reg_cur] = reg_n[reg_cur]; clickA = saveA; pressed = saveP & ~WPAD_BUTTON_HOME; overlay(); if (pressed & WPAD_BUTTON_B) { if (exit_confirm) exit_confirm = false; else menu_open = false; } }
         if (sfx_kind >= 0 && set_clicks) sfx_play(sfx_kind);
