@@ -42,4 +42,4 @@ Only `id`, `name`, `zip` and `sha256` are required.
 
 ## Automatic updates
 
-Add `"repo": "owner/name"` to an entry and it follows that repo's newest GitHub release. Add `"file"` if a release has more than one zip. The check runs every hour.
+Add `"repo": "owner/name"` to an entry and it follows that repo's newest GitHub release. The zip can have any name. If a release has more than one, the one that installs into `folder` is used. The check runs every hour.

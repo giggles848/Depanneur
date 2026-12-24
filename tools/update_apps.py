@@ -3,9 +3,9 @@
 
 Usage: python3 tools/update_apps.py [repo/apps.json]
 
-"repo" is "owner/name". "file" is the name of the zip in the release, and is
-only needed when a release holds more than one zip. Entries without "repo"
-are left as they are.
+"repo" is "owner/name". The zip can have any name. When a release holds more
+than one, the one that installs into "folder" is used, and "file" can name it
+if that is still not enough. Entries without "repo" are left as they are.
 """
 import datetime, hashlib, io, json, os, re, sys, urllib.request, zipfile
 
@@ -30,13 +30,33 @@ def latest_release(repo):
     return json.loads(fetch(url, os.environ.get("GITHUB_TOKEN")))
 
 
-def pick_zip(release, wanted):
+def name_shape(name):
+    """A zip name without its version number, so App-1.0.zip matches App-1.1.zip."""
+    stem = name.lower().rsplit(".", 1)[0]
+    return re.sub(r"[-_. ]*v?\d+(\.\d+)+([-_.]?(alpha|beta|rc)\.?\d*)?", "", stem)
+
+
+def pick_zip(release, wanted, folder):
+    """Find the app's zip in a release, whatever it is called this time."""
     zips = [a for a in release["assets"] if a["name"].lower().endswith(".zip")]
+    if len(zips) == 1:
+        return zips[0]
     if wanted:
-        zips = [a for a in zips if a["name"] == wanted]
-    if len(zips) != 1:
-        raise ValueError("could not tell which zip to use")
-    return zips[0]
+        for match in (lambda n: n == wanted, lambda n: name_shape(n) == name_shape(wanted)):
+            found = [a for a in zips if match(a["name"])]
+            if len(found) == 1:
+                return found[0]
+    if folder:
+        found = []
+        for a in zips:
+            try:
+                check_zip(fetch(a["browser_download_url"]), folder)
+                found.append(a)
+            except (ValueError, zipfile.BadZipFile):
+                pass
+        if len(found) == 1:
+            return found[0]
+    raise ValueError("could not tell which zip to use")
 
 
 def check_zip(data, folder):
@@ -54,7 +74,7 @@ def check_zip(data, folder):
 
 def update(app):
     release = latest_release(app["repo"])
-    asset = pick_zip(release, app.get("file"))
+    asset = pick_zip(release, app.get("file"), app.get("folder"))
     url = asset["browser_download_url"]
     if url == app.get("zip") and asset.get("digest") == "sha256:" + app.get("sha256", ""):
         return False
