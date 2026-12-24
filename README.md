@@ -1,6 +1,6 @@
 # Depanneur
 
-An app store for Wii homebrew. It installs, updates and removes apps from an app list you host, along with everything on [Open Shop Channel](https://oscwii.org). It also installs Riivolution mods from [GameBanana](https://gamebanana.com).
+An app store for Wii homebrew. It installs, updates and removes apps from its own app list, along with everything on [Open Shop Channel](https://oscwii.org). It also installs Riivolution mods from [GameBanana](https://gamebanana.com).
 
 ## Features
 

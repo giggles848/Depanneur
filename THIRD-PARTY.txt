@@ -15,7 +15,7 @@ libarchive 3.8.12 (BSD 2-clause and compatible licenses), used to unpack mods.
   https://github.com/libarchive/libarchive
   License text is in licenses/libarchive.txt.
 
-liblzma from XZ Utils (public domain or 0BSD, depending on the version),
+liblzma from XZ Utils (0BSD),
   https://tukaani.org/xz/
 
 libogc by Michael Wiedenbauer and Dave Murphy (zlib-style license),
@@ -38,18 +38,19 @@ GRRLIB (MIT), https://github.com/GRRLIB/GRRLIB
 Libraries from the devkitPro package repository:
   FreeType (FreeType License), libpng (PNG Reference Library License),
   libjpeg-turbo (IJG and BSD-style licenses), zlib (zlib license),
-  bzip2 (BSD-style), brotli (MIT, licenses/brotli-MIT.txt),
+  bzip2 (BSD-style, licenses/bzip2.txt), brotli (MIT, licenses/brotli-MIT.txt),
   Tremor, the integer Ogg Vorbis decoder, and libogg (BSD 3-clause,
   copyright the Xiph.Org Foundation). License text is in licenses/xiph.txt.
 
 This software is based in part on the work of the Independent JPEG Group
 and of the FreeType Team.
 
-The list of trusted root certificates comes from Mozilla's CA store.
+The list of trusted root certificates comes from Mozilla's CA store (MPL 2.0),
+https://curl.se/docs/caextract.html
 
 APPS
 
-Apps marked "From Open Shop Channel" come from the Open Shop Channel
+The apps that are not in the Depanneur app list come from the Open Shop Channel
 repository (https://oscwii.org) through its public API. Each one belongs to its
 own authors.
 

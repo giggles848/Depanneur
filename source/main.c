@@ -937,7 +937,7 @@ static void s_settings(void)
     hint("A Select   B Back");
 }
 static const char *ABOUT_P[2][9] = {
-    { "Depanneur installs Wii homebrew from your app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com).",
+    { "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com).",
       "Every download is checked against its checksum.",
       "The music is Kokuhaku by giggles.",
       "Version " APP_VERSION ".", NULL },
