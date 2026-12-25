@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "giggles apps",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "apps": [
     {
       "id": "archiive",
@@ -295,14 +295,14 @@
     {
       "id": "littlealchemy2",
       "name": "Little Alchemy 2",
-      "zip": "https://github.com/quatric/LittleAlchemy2/releases/download/v2.4.4/LittleAlchemy2-hbc.zip",
-      "sha256": "df1bbb7b96cda3e906b433cd03f342804bf537660ccda21fa7320b9def75ff4f",
+      "zip": "https://github.com/quatric/LittleAlchemy2/releases/download/v2.5.0/LittleAlchemy2-hbc.zip",
+      "sha256": "b46d7c260ab2c197fb9de9ddf1bbf22ac5f345809688205fb7111928376b49ed",
       "folder": "apps/LittleAlchemy2",
       "repo": "quatric/LittleAlchemy2",
       "author": "quatric",
-      "version": "2.4.4",
+      "version": "2.5.0",
       "category": "Games",
-      "date": "2026-10-20",
+      "date": "2026-12-24",
       "short": "Combine elements to make new ones",
       "long": "Start with water, fire, earth and air, then drag one element onto another to discover all 720.",
       "source": "https://github.com/quatric/LittleAlchemy2",
@@ -311,7 +311,7 @@
         "Wii Remote",
         "SD card"
       ],
-      "size": 27049526,
+      "size": 27078634,
       "writes_to_nand": false
     },
     {
