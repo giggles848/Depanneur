@@ -35,3 +35,7 @@ Needs devkitPPC, libogc, GRRLIB and the libraries in `LIBS` in the Makefile.
 python3 tools/embed.py   # after changing anything in data/
 make
 ```
+
+## AI disclosure
+
+Most of Depanneur's code was written with the help of Claude, an AI assistant. Some of the documentation and on-screen text was also drafted with AI help.
