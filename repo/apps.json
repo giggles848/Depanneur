@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "giggles apps",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "apps": [
     {
       "id": "archiive",
@@ -228,14 +228,14 @@
     {
       "id": "babysmash",
       "name": "BabySmash",
-      "zip": "https://github.com/quatric/babysmash/releases/download/v0.6.0/babysmash-wii.zip",
-      "sha256": "1b8c8530d8db44fe7939408221920a89c49846c6b016fe16d729efe2705ca044",
+      "zip": "https://github.com/quatric/babysmash/releases/download/v0.6.1/babysmash-wii.zip",
+      "sha256": "562e59d26d2e7687a92fc3bf3a986c938beb8a3c5a9ad67fbbffb2ab8bba118f",
       "folder": "apps/babysmash",
       "repo": "quatric/babysmash",
       "author": "quatric",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "category": "Games",
-      "date": "2026-12-24",
+      "date": "2026-12-26",
       "short": "Let a baby mash every button",
       "long": "Shapes, letters and numbers pop up with giggles and spoken names whenever a button or key is pressed. Hold HOME for two seconds to quit.",
       "source": "https://github.com/quatric/babysmash",
@@ -244,7 +244,7 @@
         "Wii Remote",
         "SD card"
       ],
-      "size": 38803868,
+      "size": 38803040,
       "writes_to_nand": false
     },
     {
@@ -383,15 +383,15 @@
     {
       "id": "minivmac",
       "name": "Mini vMac",
-      "zip": "https://github.com/quatric/minivmac-wii/releases/download/v1.1.1/MinivMacWii-1.1.1-hbc.zip",
-      "sha256": "2da2f85a2810e4b34071739eaf3567eb5a56d64ef8103502d66f4b5f09d5a467",
+      "zip": "https://github.com/quatric/minivmac-wii/releases/download/v1.1.2/MinivMacWii-1.1.2-hbc.zip",
+      "sha256": "5ca94c2bf0a3ce0fab17f0e53700aa491d39dea81f790467d36429f27ef8b748",
       "folder": "apps/MinivMacWii",
       "repo": "quatric/minivmac-wii",
       "file": "MinivMacWii-1.1.1-hbc.zip",
       "author": "quatric",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "category": "Emulators",
-      "date": "2026-12-21",
+      "date": "2026-12-26",
       "short": "Classic Macintosh emulator",
       "long": "Runs a Macintosh 128K, Plus, SE, Classic or II full screen. You supply your own Mac ROMs and disk images.",
       "source": "https://github.com/quatric/minivmac-wii",
@@ -400,7 +400,7 @@
         "Wii Remote",
         "SD card"
       ],
-      "size": 1733338,
+      "size": 1736077,
       "writes_to_nand": false
     },
     {
@@ -561,14 +561,14 @@
     {
       "id": "fnfwii",
       "name": "Friday Night Funkin'",
-      "zip": "https://github.com/quatric/FNFWii/releases/download/v0.1.6/FNFWii.zip",
-      "sha256": "c33de7aa11d43f661334eaa726da852904811679701a60b470cc7903b3f65fc7",
+      "zip": "https://github.com/quatric/FNFWii/releases/download/v0.2.0/FNFWii.zip",
+      "sha256": "53b56c673870ac24445ec3234370edf47052cefed52dcb732eb79a7f4ab5b9ba",
       "folder": "apps/FNFWii",
       "repo": "quatric/FNFWii",
       "author": "quatric",
-      "version": "0.1.6",
+      "version": "0.2.0",
       "category": "Games",
-      "date": "2026-12-03",
+      "date": "2026-12-26",
       "short": "The rhythm game, on your Wii",
       "long": "A Wii port of Friday Night Funkin' with story mode and freeplay. This is a large download.",
       "source": "https://github.com/quatric/FNFWii",
@@ -576,7 +576,7 @@
         "Wii Remote",
         "SD card"
       ],
-      "size": 540485698,
+      "size": 540494836,
       "writes_to_nand": false,
       "icon": "https://raw.githubusercontent.com/quatric/FNFWii/main/apps/FNFWii/icon.png"
     },
