@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "giggles apps",
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "apps": [
     {
       "id": "archiive",
@@ -428,15 +428,15 @@
     {
       "id": "godmodewii",
       "name": "GodModeWii",
-      "zip": "https://github.com/quatric/GodModeWii/releases/download/v0.26.0/GodModeWii.zip",
-      "sha256": "c8d47776579345531e96d15df2f62944576caee53e56a870dff4a49b2f7f039c",
+      "zip": "https://github.com/quatric/GodModeWii/releases/download/v0.26.1/GodModeWii.zip",
+      "sha256": "d83a3bcfdb8682b3e208d1477abd252f75fd05a5f33b68adba2ddf34496a33a9",
       "folder": "apps/GodModeWii",
       "repo": "quatric/GodModeWii",
       "file": "GodModeWii.zip",
       "author": "quatric, cmyksoda",
-      "version": "0.26.0",
+      "version": "0.26.1",
       "category": "Utilities",
-      "date": "2026-12-22",
+      "date": "2026-12-27",
       "short": "Text mode file manager",
       "long": "Browse and copy files on the SD card, USB drives, the NAND and discs. Changing the NAND can permanently brick your Wii.",
       "source": "https://github.com/quatric/GodModeWii",
@@ -445,7 +445,7 @@
         "Wii Remote",
         "SD card"
       ],
-      "size": 10728041,
+      "size": 10733769,
       "writes_to_nand": true
     },
     {
