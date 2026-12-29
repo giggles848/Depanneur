@@ -49,6 +49,29 @@
       "writes_to_nand": false
     },
     {
+      "id": "radiobrowser4wii",
+      "name": "RadioBrowser4Wii",
+      "zip": "https://github.com/giggles848/RadioBrowser4Wii/releases/download/v0.1/RadioBrowser4Wii.zip",
+      "sha256": "71582705d4e00be508c988d24e569ccfc858a3b6802ff6773069768cc9aebc74",
+      "folder": "apps/radiobrowser4wii",
+      "repo": "giggles848/RadioBrowser4Wii",
+      "author": "giggles",
+      "version": "0.1",
+      "category": "Media",
+      "date": "2026-12-28",
+      "short": "Internet radio on your Wii!",
+      "long": "Listen to internet radio on your Wii, using stations from Radio Browser. Browse by genre or country, search, save favorites and add your own stream links. Not made by the Radio Browser project.",
+      "source": "https://github.com/giggles848/RadioBrowser4Wii",
+      "icon": "https://raw.githubusercontent.com/giggles848/RadioBrowser4Wii/main/app/icon.png",
+      "needs": [
+        "Wii Remote",
+        "SD card",
+        "Internet"
+      ],
+      "size": 4773784,
+      "writes_to_nand": false
+    },
+    {
       "id": "asciiodyssey",
       "name": "ASCII Odyssey",
       "zip": "https://github.com/cmyksoda/ASCII-Odyssey/releases/download/v1.1.0/ASCII-Odyssey.zip",
