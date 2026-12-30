@@ -174,7 +174,7 @@ static int view[MAX_APPS], nview, page, aisle, rail_off;
 static char query[40] = "";
 static char cats[12][24]; static int ncats, cat_n[12];
 static int shelf_cols = 3, per_page = 9;
-static int desc_scroll, about_pg;
+static int desc_scroll;
 static float slide_x, slide_y;                  /* the grid glides into place after a page or category change */
 
 /* ------------------------------------------------------------------ icons for the boxes: loaded in the background */
@@ -467,7 +467,7 @@ static float pill_w(const char *label, bool ic) { return tw(F_BOLD, 15, label) +
 /* A colored band across the whole picture, including the margins outside the drawing area. */
 static void band(float y, float h, u32 c) { GRRLIB_Rectangle(-mx - 4, y, W + 2 * mx + 8, h, c, true); }
 static void footer(void) { band(424, 60 + my, C_NAVY); }
-static void hint(const char *l) { footer(); keyrun(l, LM, 450, 15, C_WHITE, "lm"); }
+static void hint(const char *l) { footer(); keyrun(l, CX, 450, 15, C_WHITE, "mm"); }
 static void logo(const char *s, float x, float y, int sz)
 {
     int d = sz >= 30 ? 2 : 1;               /* solid black extrusion toward the lower right */
@@ -520,14 +520,13 @@ static void s_keyb(void)
         else if (c == KS_Return || c == KS_KP_Enter) { kb_finish(); return; }
         else if (c >= 32 && c < 127 && kbd_char_ok((char)c) && l < sizeof kb_buf - 2) { kb_buf[l] = (char)c; kb_buf[l + 1] = 0; sfx_note(SFX_KEY); }
     }
-    text(F_SEMI, 14, kb_games ? "Type the name of a Wii game." : "Type a name, an author or a word from the description.", LM, 92, C_NAVY, "lm");
     rrect(LM, 148, CWD, 3, 0, C_NAVY);
     char shown[60], t[60]; snprintf(shown, sizeof shown, "%s%s", kb_buf, (app_t / 30) % 2 ? "|" : " ");
-    tail_fit(t, sizeof t, F_BOLD, 20, shown, CWD); text(F_BOLD, 20, t, LM, 128, C_NAVY, "lm");
+    tail_fit(t, sizeof t, F_BOLD, 20, shown, CWD); text(F_BOLD, 20, t, CX, 128, C_NAVY, "mm");
     bool phys_shift = kbd_shift_down();
     float gap = 7, kw = (CWD - 9 * gap) / 10, kh = 34, y0 = 170;
     for (int r = 0; r < 5; r++) {
-        float off = r == 2 ? kw * 0.5f : r == 3 ? kw * 1.0f : r == 4 ? kw * 1.5f : 0;
+        float off = (10 - (int)strlen(KR[r])) * (kw + gap) / 2;      /* every row of keys is centered */
         for (int c = 0; KR[r][c]; c++) {
             float x = LM + off + c * (kw + gap), y = y0 + r * 41; bool hv = hit(x, y, kw, kh), lk = kbd_lit_ch(KR[r][c]);
             char ch[2] = { KR[r][c], 0 }; if ((kb_shift || phys_shift) && isalpha((unsigned char)ch[0])) ch[0] = (char)toupper((unsigned char)ch[0]);
@@ -536,11 +535,12 @@ static void s_keyb(void)
             if (click(x, y, kw, kh) && strlen(kb_buf) < sizeof kb_buf - 2) { size_t l = strlen(kb_buf); kb_buf[l] = ch[0]; kb_buf[l + 1] = 0; sfx_note(SFX_KEY); }
         }
     }
-    float y = y0 + 5 * 41 + 4, x = LM;
+    float y = y0 + 5 * 41 + 4, x = CX - (100 + 8 + 150 + 8 + 112 + 8 + 130) / 2;
     if (pill(x, y, 100, 36, "Shift", I_SHIFT, kb_shift || phys_shift ? 1 : 0)) kb_shift = !kb_shift; x += 108;
     if (pill(x, y, 150, 36, "Space", -1, kbd_lit_sym(' ', 0) ? 1 : 0)) { size_t l = strlen(kb_buf); if (l && l < sizeof kb_buf - 2) { kb_buf[l] = ' '; kb_buf[l + 1] = 0; sfx_note(SFX_KEY); } } x += 158;
     if (pill(x, y, 112, 36, "Delete", I_BKSP, kbd_lit_sym(KS_BackSpace, 0) ? 1 : 0) || (pressed & WPAD_BUTTON_MINUS)) { size_t l = strlen(kb_buf); if (l) kb_buf[l - 1] = 0; sfx_note(SFX_BACK); }
-    if (pill(RM - 130, y, 130, 36, "Search", I_SEARCH, 1) || (pressed & WPAD_BUTTON_PLUS)) kb_finish();
+    x += 120;
+    if (pill(x, y, 130, 36, "Search", I_SEARCH, 1) || (pressed & WPAD_BUTTON_PLUS)) kb_finish();
     hint(kbd_seen ? "Type on the keyboard   Enter Search   Esc Cancel" : "A Type   - Delete   + Search   B Cancel");
 }
 
@@ -645,8 +645,8 @@ static void s_store(void)
     shelf_cols = 1; if (per_page != LIST_ROWS) { per_page = LIST_ROWS; build_view(); }
     if (nview == 0) {
         const char *l1 = napps == 0 ? "No apps" : aisle == 1 ? "No updates" : aisle == 2 ? "Nothing installed" : "No matches";
-        const char *l2 = napps == 0 ? "The app list is empty or did not load." : aisle == 1 ? "Your installed apps are current." : aisle == 2 ? "Apps you install show up here." : "Try another search or category.";
-        text(F_BOLD, 24, l1, LM, 160, C_NAVY, "lm"); text(F_SEMI, 15, l2, LM, 192, C_GREY, "lm");
+        const char *l2 = napps == 0 ? "The list did not load." : aisle == 1 ? "Your apps are current." : "";
+        text(F_BOLD, 24, l1, CX, *l2 ? 260 : 276, C_NAVY, "mm"); if (*l2) text(F_SEMI, 15, l2, CX, 292, C_GREY, "mm");
     } else {
         int first = page * per_page; bool shown = false;
         for (int k = first; k < nview && k < first + per_page; k++) if (view[k] == peek) shown = true;
@@ -661,12 +661,15 @@ static void s_store(void)
     /* footer: button hints and the page control */
     footer();
     if (aisle == 1 && n_upd > 0 && job_state == 0) { char ul[40]; snprintf(ul, sizeof ul, "Update all (%d)", n_upd); if (pill(LM, 434, pill_w(ul, false) + 6, 32, ul, -1, 0)) { job_start(J_UPDATEALL, 0, false); scr = S_BUSY; } }
-    else keyrun("A Open   + - Page   1 Search   2 Sort", LM, 450, 15, C_WHITE, "lm");
+    else if (nview > per_page) keyrun("A Open   + - Page   1 Search   2 Sort", LM, 450, 15, C_WHITE, "lm");
+    else keyrun("A Open   1 Search   2 Sort", CX, 450, 15, C_WHITE, "mm");
     int pages = nview ? (nview + per_page - 1) / per_page : 1;
     char pg[24]; snprintf(pg, sizeof pg, "%d of %d", page + 1, pages);
+    if (pages > 1) {
     { bool en = page > 0, hv = hit(RM - 118, 434, 32, 32); if (en && hv) rrect(RM - 118, 434, 32, 32, 0, C_DEEP); icon_c(I_BACK, RM - 102, 450, 18, en ? C_WHITE : C_GREY, 0); if (click(RM - 118, 434, 32, 32)) go_page(-1); }
     text(F_BOLD, 14, pg, RM - 59, 450, C_WHITE, "mm");
     { bool en = page + 1 < pages, hv = hit(RM - 32, 434, 32, 32); if (en && hv) rrect(RM - 32, 434, 32, 32, 0, C_DEEP); icon_c(I_BACK, RM - 16, 450, 18, en ? C_WHITE : C_GREY, 180); if (click(RM - 32, 434, 32, 32)) go_page(1); }
+    }
     if (pressed & WPAD_BUTTON_PLUS) go_page(1);
     if (pressed & WPAD_BUTTON_MINUS) go_page(-1);
 }
@@ -700,7 +703,7 @@ static void s_app(void)
     }
     bool bk = false; topbar(a->name, &bk);
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_STORE; sfx_note(SFX_BACK); return; }
-    { char sb[80]; state_text(stt, a, sb, sizeof sb); float w = tw(F_BOLD, 13, sb) + 28, x = RM - w;
+    if (stt != IS_NONE) { char sb[80]; state_text(stt, a, sb, sizeof sb); float w = tw(F_BOLD, 13, sb) + 28, x = RM - w;
       if (tw(F_LOGO, 28, a->name) + LM + 50 < x - 8) { rrect(x, 27, w, 26, 0, stt == IS_UPDATE ? C_YELLOW : C_WHITE); text(F_BOLD, 13, sb, x + w / 2, 40, C_NAVY, "mm"); } }
     /* left card: picture and facts */
     float lw = 196; rrect(LM + lw + 6, 86, 2, 286, 0, C_PALE);
@@ -737,7 +740,7 @@ static void s_app(void)
       char rec[24];             /* only what Depanneur installed itself can be removed */
       if ((stt == IS_OK || stt == IS_UPDATE) && inst_version(a->id, rec, sizeof rec)) { float rw2 = pill_w("Remove", false) + 24; if (pill(x, y, rw2, 40, "Remove", -1, 0)) { scr = S_CONFIRM; sfx_note(SFX_SELECT); return; } x += rw2 + 10; }
       if (a->source[0]) { float qw = pill_w(a->osc ? "Page" : "Source", false) + 16; if (pill(RM - qw, y, qw, 40, a->osc ? "Page" : "Source", -1, 0)) { qr_open = true; sfx_note(SFX_PAGE); } } }
-    hint("A Select   B Back   Up Down Scroll");
+    hint(maxs > 0 ? "A Select   B Back   Up Down Scroll" : "A Select   B Back");
 }
 
 static void s_confirm(void)
@@ -797,13 +800,13 @@ static void s_busy(void)
 }
 static void s_error(void)
 {
-    int ic = I_WARN; const char *t = "Something went wrong", *m = job_err[0] ? job_err : "Try again in a moment."; int rc = err_code;
+    int ic = I_WARN; const char *t = "Something went wrong", *m = job_err[0] ? job_err : ""; int rc = err_code;
     switch (rc) {
-    case -101: ic = I_WIFI; t = "No internet connection"; m = "Your Wii is not connected to the internet. Check Wii Settings, then try again."; break;
+    case -101: ic = I_WIFI; t = "No internet connection"; m = "Your Wii is not connected to the internet. Check Wii Settings."; break;
     case -102: ic = I_CLOUD; t = "Could not reach the server"; m = "No answer. Check the address and your connection."; break;
-    case -103: ic = I_HOUR; t = "That took too long"; m = "The server was slow to answer. Try again in a moment."; break;
+    case -103: ic = I_HOUR; t = "That took too long"; m = "The server was slow to answer."; break;
     case -104: ic = I_SHIELD; t = "Secure connection failed"; m = "Check the date and time in Wii Settings."; break;
-    case -105: ic = I_HOUR; t = "The server is busy"; m = "Try again in a minute."; break;
+    case -105: ic = I_HOUR; t = "The server is busy"; m = "Wait a minute before trying again."; break;
     case -201: ic = I_CLOUD; t = "Not found"; m = "The file is no longer at that address."; break;
     case -202: ic = I_LOCK; t = "Access refused"; m = "The server will not give this file out without an account."; break;
     case -401: ic = I_FOLDER; t = "SD card problem"; m = job_err[0] ? job_err : "The SD card could not be read or written. Make sure it is in the slot and not locked."; break;
@@ -818,7 +821,7 @@ static void s_error(void)
     icon_c(ic, CX, 138, 44, C_NAVY, 0);
     text(F_LOGO, 24, t, CX, 190, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, m, 420);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 224 + i * 21, C_NAVY, "mm");
+    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 258 - (n - 1) * 10.5f + i * 21, C_NAVY, "mm");
     float y = 326;
     if (err_retry >= 0) {
         if (pill(CX - 190, y, 180, 38, "Try again", -1, 1)) {
@@ -834,7 +837,7 @@ static void s_self(void)
     icon_c(self_done ? I_OK : I_DOWN, CX, 160, 44, C_NAVY, 0);
     char t[60], m[100];
     if (self_done) { snprintf(t, sizeof t, "Updated to %s", newer.version); snprintf(m, sizeof m, "Exit, then open Depanneur again to use the new version."); }
-    else { snprintf(t, sizeof t, "Version %s is out", newer.version); snprintf(m, sizeof m, "You have %s. Your settings and apps stay as they are.", APP_VERSION); }
+    else { snprintf(t, sizeof t, "Version %s is out", newer.version); snprintf(m, sizeof m, "You have %s.", APP_VERSION); }
     text(F_LOGO, 24, t, CX, 214, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, m, 420);
     for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 248 + i * 21, C_NAVY, "mm");
@@ -859,11 +862,6 @@ static void s_nosd(void)
 
 /* ------------------------------------------------------------------ settings, screen fit, about */
 static int fit_px = 0, fit_py = 0;
-static void dashed_rect(float x0, float y0, float x1, float y1, u32 col)
-{
-    for (float x = x0; x < x1; x += 16) { GRRLIB_Rectangle(X(x), y0 - 1, fminf(8, x1 - x), 2, col, true); GRRLIB_Rectangle(X(x), y1 - 1, fminf(8, x1 - x), 2, col, true); }
-    for (float y = y0; y < y1; y += 16) { GRRLIB_Rectangle(X(x0) - 1, y, 2, fminf(8, y1 - y), col, true); GRRLIB_Rectangle(X(x1) - 1, y, 2, fminf(8, y1 - y), col, true); }
-}
 static void fit_leave(bool save)
 {
     if (save) { set_padx = fit_px; set_pady = fit_py; settings_save(); }
@@ -885,10 +883,8 @@ static void s_fit(void)
     float l = -mx - OFX, r = W + mx - OFX, t = -my, b = 480 + my;       /* the white frame sits on the real edges of the picture */
     GRRLIB_Rectangle(X(l), t, r - l, 6, C_WHITE, true); GRRLIB_Rectangle(X(l), b - 6, r - l, 6, C_WHITE, true);
     GRRLIB_Rectangle(X(l), t, 6, b - t, C_WHITE, true); GRRLIB_Rectangle(X(r) - 6, t, 6, b - t, C_WHITE, true);
-    dashed_rect(0, 0, W, 480, C_NAVY);
     text(F_LOGO, 26, "Adjust screen size", CX, 130, C_NAVY, "mm");
-    text(F_SEMI, 15, "Adjust until the whole white frame is visible.", CX, 174, C_NAVY, "mm");
-    text(F_SEMI, 15, "The dashed line is where Depanneur draws.", CX, 196, C_NAVY, "mm");
+    text(F_SEMI, 15, "Adjust until the whole white frame is visible.", CX, 182, C_NAVY, "mm");
     char v[8];
     text(F_BOLD, 18, "Left and right", CX - 148, 250, C_NAVY, "lm"); snprintf(v, sizeof v, "%d%%", fit_px);
     if (step_btn(CX + 64, 250, false) && fit_px > 0) { fit_px--; ch = true; }
@@ -901,7 +897,7 @@ static void s_fit(void)
     if (pill(CX - 168, 354, 160, 38, "Reset", -1, 0)) { fit_px = fit_py = 0; ch = true; }
     if (pill(CX + 8, 354, 160, 38, "Done", -1, 1)) { fit_leave(true); return; }
     if (ch) { fit_apply(fit_px, fit_py); apply_view(); sfx_note(SFX_PAGE); }
-    hint("A Select   B Cancel   D-pad also works");
+    hint("A Select   B Cancel");
 }
 static void clear_icon_cache(void)
 {
@@ -917,7 +913,7 @@ static void s_settings(void)
 {
     bool bk = false; topbar("Settings", &bk);
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_STORE; sfx_note(SFX_BACK); return; }
-    float y = 84;
+    float y = 105;
     settings_row(y, "Click sounds");
     if (row_btn(y, set_clicks ? "On" : "Off", set_clicks ? 1 : 0)) { set_clicks = !set_clicks; sfx_enable(set_clicks); settings_save(); sfx_note(SFX_TOGGLE); }
     y += 48; settings_row(y, "Music");
@@ -929,37 +925,28 @@ static void s_settings(void)
     y += 48; settings_row(y, "Saved icons");
     if (row_btn(y, "Clear", 0)) clear_icon_cache();
     y += 48; settings_row(y, "About and credits");
-    if (row_btn(y, "Open", 0)) { scr = S_ABOUT; about_pg = 0; sfx_note(SFX_PAGE); }
-    y += 53;
-    text(F_BOLD, 13, "App list address", LM, y, C_NAVY, "lm");
-    char u[100]; fit(u, sizeof u, F_SEMI, 11, list_url, CWD); text(F_SEMI, 11, u, LM, y + 17, C_NAVY, "lm");
-    text(F_SEMI, 11, "To change it, edit apps/depanneur/list_url.txt on the SD card.", LM, y + 33, C_NAVY, "lm");
+    if (row_btn(y, "Open", 0)) { scr = S_ABOUT; sfx_note(SFX_PAGE); }
     hint("A Select   B Back");
 }
-static const char *ABOUT_P[2][9] = {
-    { "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com).",
-      "Every download is checked against its checksum.",
-      "The music is Kokuhaku by giggles.",
-      "Version " APP_VERSION ".", NULL },
-    { "Fonts: Oxanium and Nunito.",
-      "Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors.",
-      "Typing sounds: Keyboard Soundpack #1 by unicaegames.",
-      "Code: libogc and libfat, GRRLIB, FreeType, libpng, libjpeg-turbo, zlib, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki. Root certificates from the Mozilla CA store.",
-      "The full list is in THIRD-PARTY.txt." , NULL, NULL, NULL, NULL } };
+static const char *ABOUT_P[] = {
+    "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com).",
+    "The music is Kokuhaku by giggles.",
+    "Fonts: Oxanium and Nunito. Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors. Typing sounds: Keyboard Soundpack #1 by unicaegames.",
+    "Code: libogc and libfat, GRRLIB, FreeType, libpng, libjpeg-turbo, zlib, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki.",
+    "Version " APP_VERSION "." };
 static void s_about(void)
 {
     bool bk = false; topbar("About", &bk);
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_STORE; sfx_note(SFX_BACK); return; }
-    float y = 106;
-    for (int i = 0; ABOUT_P[about_pg][i]; i++) {
-        char lines[6][80]; int n = wrap_lines(lines, 6, F_SEMI, 14, ABOUT_P[about_pg][i], CWD - 44);
-        for (int k = 0; k < n; k++) { text(F_SEMI, 14, lines[k], LM, y, C_NAVY, "lm"); y += 20; }
+    char lines[6][80]; float y = 0; const int np = (int)(sizeof ABOUT_P / sizeof ABOUT_P[0]);
+    for (int i = 0; i < np; i++) y += 20 * wrap_lines(lines, 6, F_SEMI, 14, ABOUT_P[i], CWD - 44) + 10;
+    y = 74 + (360 - (y - 10)) / 2 + 10;              /* middle of the room between the title and the button hints */
+    for (int i = 0; i < np; i++) {
+        int n = wrap_lines(lines, 6, F_SEMI, 14, ABOUT_P[i], CWD - 44);
+        for (int k = 0; k < n; k++) { text(F_SEMI, 14, lines[k], CX, y, C_NAVY, "mm"); y += 20; }
         y += 10;
     }
-    char pg[20]; snprintf(pg, sizeof pg, "%d of 2", about_pg + 1); text(F_SEMI, 12, pg, LM, 402, C_GREY, "lm");
-    if (about_pg == 0) { if (pill(RM - 120, 386, 120, 32, "Credits", -1, 0) || (pressed & WPAD_BUTTON_PLUS)) { about_pg = 1; sfx_note(SFX_PAGE); } }
-    else if (pill(RM - 120, 386, 120, 32, "Back", -1, 0) || (pressed & WPAD_BUTTON_MINUS)) { about_pg = 0; sfx_note(SFX_PAGE); }
-    hint("A Select   B Back   + - Page");
+    hint("B Back");
 }
 
 #include "mods_ui.h"
@@ -975,11 +962,10 @@ static void overlay(void)
         if (pill(CX + 10, 250, 140, 42, "No", -1, 0)) exit_confirm = false;
         return;
     }
-    card(CX - 190, 130, 380, 220);
+    card(CX - 190, 130, 380, 200);
     text(F_LOGO, 24, "HOME Menu", CX, 166, C_NAVY, "mm");
     if (pill(CX - 150, 210, 300, 42, "Back to Depanneur", -1, 1)) menu_open = false;
     if (pill(CX - 150, 266, 300, 42, "Exit to Wii Menu", -1, 0)) exit_confirm = true;
-    if (kbd_seen) text(F_SEMI, 12, "Keyboard: Home opens or closes this menu, Esc goes back", CX, 332, C_GREY, "mm");
 }
 static int arrow_t[4];
 static void kbd_nav(int dir)                          /* 0 up, 1 down, 2 left, 3 right: jump the pointer to the nearest widget that way */
