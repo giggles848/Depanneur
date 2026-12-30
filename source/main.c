@@ -21,6 +21,7 @@
 #include "assets.h"
 #include "sfx.h"
 #include "audio.h"
+#include "pads.h"
 #include "music.h"
 #include "net.h"
 #include "store.h"
@@ -1016,7 +1017,8 @@ int main(int argc, char **argv)
     sfx_init(); sfx_enable(set_clicks);
     kbd_on = KEYBOARD_Init(NULL) == 0;
     WPAD_Init(); SYS_SetPowerCallback(on_power); SYS_SetResetCallback(on_reset); WPAD_SetPowerButtonCallback(on_wpad_power);
-    WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR); WPAD_SetVRes(WPAD_CHAN_0, 640, 480);
+    WPAD_SetDataFormat(WPAD_CHAN_ALL, WPAD_FMT_BTNS_ACC_IR); WPAD_SetVRes(WPAD_CHAN_ALL, 640, 480);
+    pads_init();
     if (CONF_GetAspectRatio() == CONF_ASPECT_16_9) { W = 854; LM = 43; RM = 811; CX = 427; }
     fit_apply(pad_x(), pad_y()); apply_view();
     FT_Init_FreeType(&ft);
@@ -1060,9 +1062,10 @@ int main(int argc, char **argv)
             rrect(CX - w / 2, 384 + in, w, 32, 0, C_NAVY); text(F_BOLD, 14, toast, CX, 400 + in, C_WHITE, "mm");
         }
         /* a short buzz when the pointer reaches a new button */
-        if (hover_key && hover_key != last_hover && set_rumble && last_ir_ok && !kbd_nav_on) rumble_t = 4;
+        if (hover_key && hover_key != last_hover && set_rumble && last_ir_ok && !kbd_nav_on && !pad_has_pointer) rumble_t = 4;
         last_hover = hover_key;
-        WPAD_Rumble(WPAD_CHAN_0, rumble_t > 0); if (rumble_t > 0) rumble_t--;
+        for (int c = 0; c < WPAD_MAX_WIIMOTES; c++) WPAD_Rumble(c, rumble_t > 0);
+        if (rumble_t > 0) rumble_t--;
         if (app_t < 30) screen_fill(RGBA(0, 0, 0, 255 - app_t * 255 / 30));
         app_t++;
         if (set_music && app_t > 30 && scr != S_BUSY) music_start();      /* once the start-up fade and any loading screen are over */
@@ -1075,7 +1078,7 @@ int main(int argc, char **argv)
         }
         GRRLIB_Render();
     }
-    WPAD_Rumble(WPAD_CHAN_0, 0);
+    for (int c = 0; c < WPAD_MAX_WIIMOTES; c++) WPAD_Rumble(c, 0);
     music_stop(); audio_shutdown();
     net_cancel = 1; th_run = false;
     for (int i = 0; i < 300 && (th_busy || job_state == 1); i++) usleep(10000);     /* up to 3 seconds for background work to stop */

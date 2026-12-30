@@ -190,6 +190,7 @@ static void text(int f, int sz, const char *s, float x, float y, u32 col, const 
 
 /* ------------------------------------------------------------------ input */
 static float px = 320, py = 240;           /* pointer, content space */
+static bool pad_has_pointer; static float pad_ir_x, pad_ir_y;
 static float pang = 0;                     /* hand tilt in degrees: follows how far the Wii Remote is rolled */
 static bool pvalid = false;
 static u32 pressed = 0, held = 0;
@@ -270,15 +271,24 @@ static void read_input(void)
 {
     reg_cur ^= 1; reg_n[reg_cur] = 0; reg_base[reg_cur] = 0;
     hover_key = 0;
-    WPAD_ScanPads();
-    pressed = WPAD_ButtonsDown(0);
-    held = WPAD_ButtonsHeld(0);
+    Pads pad;
+    pads_read(&pad);
+    pressed = pad.down;
+    held = pad.held;
     kbd_poll();
     clickA = (pressed & WPAD_BUTTON_A) != 0;
     ir_t ir;
-    WPAD_IR(0, &ir);
+    memset(&ir, 0, sizeof ir);
+    for (int c = 0; c < WPAD_MAX_WIIMOTES && !ir.valid; c++) WPAD_IR(c, &ir);     /* any remote can point */
     last_ir_ok = ir.valid; if (ir.valid) { last_ir_x = ir.x; last_ir_y = ir.y; }
-    if (ir.valid) {
+    /* A controller with sticks takes the pointer over until a pointing Wii Remote is moved again. */
+    if (pad.used) {
+        if (!pad_has_pointer) { pad_ir_x = ir.valid ? ir.x : -9999; pad_ir_y = ir.valid ? ir.y : -9999; }
+        pad_has_pointer = true;
+        if (pad.x || pad.y) kbd_nav_on = false;
+    }
+    if (pad_has_pointer && ir.valid && fabsf(ir.x - pad_ir_x) + fabsf(ir.y - pad_ir_y) > 24) pad_has_pointer = false;
+    if (ir.valid && !pad_has_pointer) {
         float l = -mx, r = W + mx, t = -my, b = 480 + my;
         if (kbd_nav_on && fabsf(ir.x - nav_ir_x) + fabsf(ir.y - nav_ir_y) > 24) kbd_nav_on = false;   /* the Wii Remote moved, so it takes the pointer back */
         if (!kbd_nav_on) {
@@ -297,6 +307,8 @@ static void read_input(void)
         if (held & WPAD_BUTTON_RIGHT) px += 6;
         if (held & WPAD_BUTTON_UP)    py -= 6;
         if (held & WPAD_BUTTON_DOWN)  py += 6;
+        px += pad.x * fabsf(pad.x) * 10;          /* squared, so small tilts give fine control */
+        py += pad.y * fabsf(pad.y) * 10;
         px = px < 0 ? 0 : px > W ? W : px;
         py = py < 0 ? 0 : py > 480 ? 480 : py;
         pvalid = true;

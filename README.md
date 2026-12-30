@@ -9,7 +9,7 @@ An app store for Wii homebrew. It installs, updates and removes apps from its ow
 - Checks every download against its checksum before unpacking.
 - Removing an app leaves its save files.
 - Riivolution mods in zip, 7z or rar, installed and removed from the Mods tab.
-- Works with the Wii Remote or a USB keyboard.
+- Works with the Wii Remote, Classic Controller, Wii U Pro Controller, GameCube controller or a USB keyboard.
 
 ## Using it
 
@@ -18,6 +18,19 @@ An app store for Wii homebrew. It installs, updates and removes apps from its ow
 3. It checks for a newer Depanneur when it starts and asks before installing it.
 
 To use a different app list, put its https address on the first line of `apps/depanneur/list_url.txt`. The list format is in `repo/README.md`.
+
+## Controllers
+
+| | Classic and Pro | GameCube |
+| --- | --- | --- |
+| Move the pointer | Left stick or D-pad | Control Stick or D-pad |
+| Select, back | A, B | A, B |
+| Search, sort | X, Y | X, Y |
+| Pages | L and R, or - and + | L and R |
+| Scroll a description | Right stick | C Stick |
+| Menu | HOME | START |
+
+To pair a Wii U Pro Controller, press SYNC on the console, then SYNC on the controller.
 
 ## Mods
 
