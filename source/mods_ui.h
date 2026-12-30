@@ -144,7 +144,7 @@ static void s_mod(void)
     bool bk = false; topbar(m_cur.name, &bk);
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = m_back; sfx_note(SFX_BACK); return; }
     bool update = installed && m_have_file && atoll(have) != m_file.file_id;
-    float lw = 196; rrect(LM + lw + 6, 86, 2, 240, 0, C_PALE);
+    float lw = 196;
     char sz[24]; fmt_size(m_have_file ? m_file.size : 0, sz, sizeof sz);
     const char *lab[4] = { "By", "Download", "Version", "On this card" };
     const char *val[4] = { m_cur.author[0] ? m_cur.author : "not listed", sz, m_have_file && m_file.version[0] ? m_file.version : "not listed",

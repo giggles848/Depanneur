@@ -652,7 +652,6 @@ static void s_store(void)
         for (int k = first; k < nview && k < first + per_page; k++) if (view[k] == peek) shown = true;
         if (!shown && first < nview) peek = view[first];
         for (int r = 0; r < LIST_ROWS && first + r < nview; r++) draw_row(first + r, 134 + r * 40, lw);
-        rrect(LM + lw + 10, 134, 2, 280, 0, C_PALE);
         side_panel(sx, RM - sx);
     }
     if (job_state == 1 && job_bg) text(F_SEMI, 13, "Checking for new apps...", LM, 70, C_NAVY, "lm");
@@ -706,7 +705,7 @@ static void s_app(void)
     if (stt != IS_NONE) { char sb[80]; state_text(stt, a, sb, sizeof sb); float w = tw(F_BOLD, 13, sb) + 28, x = RM - w;
       if (tw(F_LOGO, 28, a->name) + LM + 50 < x - 8) { rrect(x, 27, w, 26, 0, stt == IS_UPDATE ? C_YELLOW : C_WHITE); text(F_BOLD, 13, sb, x + w / 2, 40, C_NAVY, "mm"); } }
     /* left card: picture and facts */
-    float lw = 196; rrect(LM + lw + 6, 86, 2, 286, 0, C_PALE);
+    float lw = 196;
     const Img *im = icon_get(sel);
     if (im) { float sc = fminf((lw - 24) / im->w, 64.0f / im->h); if (sc > 1.4f) sc = 1.4f; float dw = im->w * sc, dh = im->h * sc; GRRLIB_DrawImg(floorf(X(LM + (lw - dw) / 2)), floorf(86 + (66 - dh) / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
     else { rrect(LM, 86, lw - 12, 66, 0, C_PALE); icon_c(cat_icon(a->category), LM + (lw - 12) / 2, 119, 36, C_DEEP, 0); }
