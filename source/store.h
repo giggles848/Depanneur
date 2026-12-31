@@ -15,6 +15,7 @@ extern char app_drive[8];                /* where apps are installed: "sd:/" or 
 extern int has_sd, has_usb;
 const char *mod_drive(void);             /* where mods are installed */
 void set_app_drive(const char *drive);   /* also saves the choice */
+void look_for_drives(void);          /* looks again for a drive that was not there at start */
 
 #define APP_VERSION "0.4"        /* also in app/meta.xml */
 

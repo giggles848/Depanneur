@@ -1016,18 +1016,18 @@ static void s_settings(void)
 {
     bool bk = false; topbar("Settings", &bk);
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_STORE; sfx_note(SFX_BACK); return; }
-    float y = 105, step = has_sd && has_usb ? 44 : 48;
-    if (step < 48) y = 92;
+    float y = 92, step = 44;
     settings_row(y, "Sound effects");
     if (row_btn(y, set_clicks ? "On" : "Off", set_clicks ? 1 : 0)) { set_clicks = !set_clicks; sfx_enable(set_clicks); settings_save(); sfx_note(SFX_TOGGLE); }
     y += step; settings_row(y, "Music");
     if (row_btn(y, set_music ? "On" : "Off", set_music ? 1 : 0)) { set_music = !set_music; if (!set_music) music_stop(); settings_save(); sfx_note(SFX_TOGGLE); }
     y += step; settings_row(y, "Vibration");
     if (row_btn(y, set_rumble ? "On" : "Off", set_rumble ? 1 : 0)) { set_rumble = !set_rumble; settings_save(); sfx_note(SFX_TOGGLE); }
-    if (has_sd && has_usb) {
-        y += step; settings_row(y, "Install apps to");
-        if (row_btn(y, app_drive[0] == 'u' ? "USB" : "SD", 0) && job_state == 0) {
-            set_app_drive(app_drive[0] == 'u' ? "sd:/" : "usb:/"); refresh_states(); build_view(); sfx_note(SFX_TOGGLE); }
+    y += step; settings_row(y, "Install apps to");
+    if (row_btn(y, app_drive[0] == 'u' ? "USB" : "SD", 0) && job_state == 0) {
+        if (!has_sd || !has_usb) look_for_drives();
+        if (has_sd && has_usb) { set_app_drive(app_drive[0] == 'u' ? "sd:/" : "usb:/"); refresh_states(); build_view(); sfx_note(SFX_TOGGLE); }
+        else { say(has_sd ? "No USB drive found" : "No SD card found"); sfx_note(SFX_BACK); }
     }
     y += step; settings_row(y, "Screen size");
     if (row_btn(y, "Adjust", 0)) { fit_px = pad_x(); fit_py = pad_y(); scr = S_FIT; sfx_note(SFX_PAGE); }

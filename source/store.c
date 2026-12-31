@@ -71,6 +71,12 @@ static void set_paths(void)
 #undef P
 }
 
+void look_for_drives(void)     /* for a drive that was slow to start or plugged in later */
+{
+    if (!has_sd) has_sd = drive_there("sd:/");
+    if (!has_usb) wait_for_usb();
+}
+
 const char *mod_drive(void) { return has_sd ? "sd:/" : "usb:/"; }
 
 static void make_drive_folders(const char *d)
