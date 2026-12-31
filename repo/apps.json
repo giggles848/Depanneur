@@ -648,6 +648,30 @@
       "size": 20204887,
       "writes_to_nand": false,
       "icon": "https://raw.githubusercontent.com/quatric/PactheManX/main/apps/pacx/icon.png"
+    },
+    {
+      "id": "dswifi",
+      "name": "DS-WiFi-Assistant",
+      "zip": "https://github.com/quatric/DS-WiFi-Assistant/releases/download/v1.2.0/DS-WiFi-Assistant-Wii.zip",
+      "sha256": "12e882ab5bc0344c68b3113e4be93bcdbac2bccd1f718f6c1e1be885937ba48c",
+      "folder": "apps/DS-WiFi-Assistant",
+      "repo": "quatric/DS-WiFi-Assistant",
+      "author": "quatric",
+      "version": "1.2.0",
+      "category": "Utilities",
+      "date": "2026-12-21",
+      "short": "Get your DS online through your Wii",
+      "long": "Turns your Wii into a Wi-Fi network a Nintendo DS can join, sharing the Wii's wired internet. You need the Wii LAN Adapter. The network has no password, so close the app when you are done.",
+      "source": "https://github.com/quatric/DS-WiFi-Assistant",
+      "icon": "https://raw.githubusercontent.com/quatric/DS-WiFi-Assistant/main/wii/icon.png",
+      "needs": [
+        "Wii Remote",
+        "SD card",
+        "Internet",
+        "Wii LAN Adapter"
+      ],
+      "size": 411426,
+      "writes_to_nand": false
     }
   ]
 }
