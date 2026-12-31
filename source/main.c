@@ -403,6 +403,7 @@ static void job_start(int kind, int idx, bool bg)
 {
     if (jthr_live) { LWP_JoinThread(jthr, NULL); jthr_live = false; }
     job_kind = kind; job_idx = idx; job_bg = bg; job_state = 1; job_phase = 0; job_got = 0; job_total = -1; job_df = job_tf = 0; net_cancel = 0; cancelled = false;
+    if (kind != J_RATE) sfx_waiting(true);          /* start the loading sound now, not after this frame is drawn */
     if (kind == J_INSTALL) snprintf(job_name, sizeof job_name, "%s", apps[idx].name);
     if (kind == J_SELF) snprintf(job_name, sizeof job_name, "Depanneur");
     if (kind == J_MODGET) snprintf(job_name, sizeof job_name, "%.47s", m_cur.name);
@@ -445,6 +446,7 @@ static void boot_start(void)
 {
     char err[120] = "";
     booting = true; scr = S_BOOT;
+    sfx_waiting(true);                              /* before reading the saved list, which takes a moment */
     if (repo_cache_load(err, sizeof err)) { refresh_states(); build_cats(); build_view(); }
     icons_start(); job_start(J_CHECK, 0, false);
 }
