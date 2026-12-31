@@ -68,7 +68,7 @@ static void fill_dma(u8 *out)
         SV *s = &sv[k]; if (!s->d) continue;
         for (int f = 0; f < frames; f++) {
             u32 p = (u32)(s->pos >> 16); if (p >= s->n) { s->d = NULL; break; }
-            int l = s->stereo ? s->d[2 * p] * 2 : (s->d[p] * 230) >> 8, r = s->stereo ? s->d[2 * p + 1] * 2 : l;
+            int l = s->stereo ? s->d[2 * p] * 3 : (s->d[p] * 230) >> 8, r = s->stereo ? s->d[2 * p + 1] * 3 : l;
             o[2 * f] = (s16)clip16(o[2 * f] + l); o[2 * f + 1] = (s16)clip16(o[2 * f + 1] + r);
             s->pos += s->step;
         }
