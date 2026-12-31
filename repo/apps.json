@@ -1,19 +1,19 @@
 {
   "format": 1,
   "name": "giggles apps",
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "apps": [
     {
       "id": "archiive",
       "name": "Archiive",
-      "zip": "https://github.com/giggles848/Archiive/releases/download/v0.2/Archiive.zip",
-      "sha256": "ee9f5f6a2339b3fe3df336ce9541f833f0c872422235be62323a8309272bead8",
+      "zip": "https://github.com/giggles848/Archiive/releases/download/v0.3/Archiive.zip",
+      "sha256": "edd7fb04cc81a9f6d5eeeb744ddcb283b5225babd108f4b1ce9533f0e3e21c91",
       "folder": "apps/archiive",
       "repo": "giggles848/Archiive",
       "author": "giggles",
-      "version": "0.2",
+      "version": "0.3",
       "category": "Media",
-      "date": "2026-12-20",
+      "date": "2026-12-31",
       "short": "Browse Internet Archive on your Wii!",
       "long": "Browse the Internet Archive on your Wii. Look through music, old radio shows, films, photos and books, or search for anything. Songs and videos play on the Wii, books open page by page, and you can save files to your SD card. Not affiliated with Internet Archive.",
       "source": "https://github.com/giggles848/Archiive",
@@ -23,20 +23,20 @@
         "SD card",
         "Internet"
       ],
-      "size": 6913891,
+      "size": 6856825,
       "writes_to_nand": false
     },
     {
       "id": "runwii",
       "name": "RunWii",
-      "zip": "https://github.com/giggles848/RunWii/releases/download/v0.1/RunWii.zip",
-      "sha256": "e32c80f872ab43edbacfd5d854fde0769627039b6f018e9126c003be65a5ef72",
+      "zip": "https://github.com/giggles848/RunWii/releases/download/v0.2/RunWii.zip",
+      "sha256": "ed3d236c2fa7ca21c7209148aa17af536e4d38bbbe555098b06601c60f375ba0",
       "folder": "apps/RunWii",
       "repo": "giggles848/RunWii",
       "author": "giggles",
-      "version": "0.1",
+      "version": "0.2",
       "category": "Games",
-      "date": "2026-12-23",
+      "date": "2026-12-31",
       "short": "Run by player_03, on your Wii!",
       "long": "A Wii port of the Flash game Run by player_03. Hold the Wii Remote sideways. The D-pad moves and 2 jumps.",
       "source": "https://github.com/giggles848/RunWii",
@@ -45,22 +45,22 @@
         "Wii Remote",
         "SD card"
       ],
-      "size": 4544751,
+      "size": 4541803,
       "writes_to_nand": false
     },
     {
       "id": "radiobrowser4wii",
       "name": "RadioBrowser4Wii",
-      "zip": "https://github.com/giggles848/RadioBrowser4Wii/releases/download/v0.1/RadioBrowser4Wii.zip",
-      "sha256": "71582705d4e00be508c988d24e569ccfc858a3b6802ff6773069768cc9aebc74",
+      "zip": "https://github.com/giggles848/RadioBrowser4Wii/releases/download/v0.2/RadioBrowser4Wii.zip",
+      "sha256": "5a1b962094ef9dc45bc26ff4d045135ec64752ce33a24a0871734bea8a1a5b65",
       "folder": "apps/radiobrowser4wii",
       "repo": "giggles848/RadioBrowser4Wii",
       "author": "giggles",
-      "version": "0.1",
+      "version": "0.2",
       "category": "Media",
-      "date": "2026-12-28",
+      "date": "2026-12-31",
       "short": "Internet radio on your Wii!",
-      "long": "Listen to internet radio on your Wii, using stations from Radio Browser. Browse by genre or country, search, save favorites and add your own stream links. Not made by the Radio Browser project.",
+      "long": "Listen to internet radio on your Wii, using stations from Radio Browser. Browse by genre or country, search and save favorites. Not made by the Radio Browser project.",
       "source": "https://github.com/giggles848/RadioBrowser4Wii",
       "icon": "https://raw.githubusercontent.com/giggles848/RadioBrowser4Wii/main/app/icon.png",
       "needs": [
@@ -68,7 +68,7 @@
         "SD card",
         "Internet"
       ],
-      "size": 4773784,
+      "size": 32500201,
       "writes_to_nand": false
     },
     {
