@@ -17,8 +17,25 @@ static AudioSrc cur; static volatile u32 played;
 volatile int audio_gaps, audio_peak; static volatile int next_tag, cur_tag;
 void audio_tag_next(int t) { next_tag = t; }
 int audio_cur_tag(void) { return music_on ? cur_tag : 0; }
-typedef struct { const s16 *d; u32 n, pos, step; } SV;
+typedef struct { const s16 *d; u32 n, pos, step; bool stereo; } SV;
 static SV sv[NSV];
+/* The waiting loop. It plays at full level for 4 seconds, then fades down to 30 percent over the next 20. */
+static const s16 *volatile wait_d; static volatile u32 wait_n, wait_pos, wait_time; static volatile bool wait_stop;
+static int clip16(int v) { return v > 32767 ? 32767 : v < -32768 ? -32768 : v; }
+static void mix_wait(s16 *o, int frames)
+{
+    if (!wait_d) return;
+    const u32 full = 4 * 48000, fade = 20 * 48000;
+    int g = wait_time < full ? 512 : wait_time >= full + fade ? 154 : 512 - (int)((u64)(wait_time - full) * 358 / fade);   /* 256 = as recorded */
+    for (int f = 0; f < frames; f++) {
+        int gf = wait_stop ? g * (frames - f) / frames : g;            /* ramp to silence, no click */
+        o[2 * f] = (s16)clip16(o[2 * f] + ((wait_d[2 * wait_pos] * gf) >> 8));
+        o[2 * f + 1] = (s16)clip16(o[2 * f + 1] + ((wait_d[2 * wait_pos + 1] * gf) >> 8));
+        if (++wait_pos >= wait_n) wait_pos = 0;
+    }
+    wait_time += frames;
+    if (wait_stop) wait_d = NULL;
+}
 
 static void fill_dma(u8 *out)
 {
@@ -34,11 +51,12 @@ static void fill_dma(u8 *out)
         SV *s = &sv[k]; if (!s->d) continue;
         for (int f = 0; f < frames; f++) {
             u32 p = s->pos >> 16; if (p >= s->n) { s->d = NULL; break; }
-            int x = (s->d[p] * 230) >> 8, l = o[2 * f] + x, r = o[2 * f + 1] + x;
-            o[2 * f] = (s16)(l > 32767 ? 32767 : l < -32768 ? -32768 : l); o[2 * f + 1] = (s16)(r > 32767 ? 32767 : r < -32768 ? -32768 : r);
+            int l = s->stereo ? s->d[2 * p] * 2 : (s->d[p] * 230) >> 8, r = s->stereo ? s->d[2 * p + 1] * 2 : l;
+            o[2 * f] = (s16)clip16(o[2 * f] + l); o[2 * f + 1] = (s16)clip16(o[2 * f + 1] + r);
             s->pos += s->step;
         }
     }
+    mix_wait(o, frames);
     DCFlushRange(out, CHUNK);
 }
 /* Three DMA buffers. The hardware plays one and has the next one queued, so the ISR must only ever
@@ -58,13 +76,23 @@ void audio_shutdown(void)
     if (!hw_up) return;
     AUDIO_StopDMA(); AUDIO_RegisterDMACallback(NULL); hw_up = false;
 }
-void audio_play_pcm(const s16 *d, u32 frames, int pitch)
+static void start_voice(const s16 *d, u32 frames, u32 step, bool stereo)
 {
     if (!hw_up) return;
     u32 level; _CPU_ISR_Disable(level);
-    for (int k = 0; k < NSV; k++) if (!sv[k].d) { sv[k].pos = 0; sv[k].n = frames; sv[k].step = (u32)(65536 * pitch / 1000); sv[k].d = d; break; }
+    for (int k = 0; k < NSV; k++) if (!sv[k].d) { sv[k].pos = 0; sv[k].n = frames; sv[k].step = step; sv[k].stereo = stereo; sv[k].d = d; break; }
     _CPU_ISR_Restore(level);
 }
+void audio_play_pcm(const s16 *d, u32 frames, int pitch) { start_voice(d, frames, (u32)(65536 * pitch / 1000), false); }
+void audio_play_stereo(const s16 *lr, u32 frames) { start_voice(lr, frames, 65536, true); }
+void audio_wait_loop(const s16 *lr, u32 frames)
+{
+    if (!hw_up || !frames) return;
+    u32 level; _CPU_ISR_Disable(level);
+    if (!wait_d || wait_stop) { wait_n = frames; wait_pos = wait_time = 0; wait_stop = false; wait_d = lr; }
+    _CPU_ISR_Restore(level);
+}
+void audio_wait_end(void) { wait_stop = true; }
 
 /* ---- resampler: any source rate to 48 kHz, linear ---- */
 #define IBN 6000
