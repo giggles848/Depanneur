@@ -1,4 +1,4 @@
-/* The Themes tab: Homebrew Channel themes to download, and a Wii tab of Wii Menu themes by region. */
+/* The Themes tab: Homebrew Channel themes to download, and behind the Wii button the Wii Menu themes by region. */
 static int th_wii, th_reg = -1, th_page, th_sel;           /* th_wii: the Wii tab is picked */
 static char th_path[N_WII][96];                             /* where each Wii Menu theme of this region is, "" if not on a drive */
 static const char *const TH_REGION[4] = { "USA", "Europe", "Japan", "Korea" };
@@ -67,22 +67,23 @@ static void s_themes(void)
 {
     aisle = A_THEMES; if (store_top()) return;
     themes_region();
-    if (pressed & WPAD_BUTTON_B) { set_aisle(A_ALL); scr = S_STORE; sfx_note(SFX_BACK); return; }
-    /* HBC and Wii, and the regions while Wii is picked */
-    float x = LM;
-    if (pill(x, 130, 66, 28, "HBC", -1, th_wii ? 0 : 1) && th_wii) { th_wii = 0; th_page = 0; m_peek = 0; sfx_note(SFX_PAGE); }
-    x += 72;
-    if (pill(x, 130, 66, 28, "Wii", -1, th_wii ? 1 : 0) && !th_wii) {
-        sfx_note(SFX_PAGE);
-        if (set_wiiwarn) themes_open_wii(); else scr = S_TWARN;
-        return;
+    if (pressed & WPAD_BUTTON_B) {                           /* from the Wii themes back to HBC, from HBC back to All */
+        if (th_wii) { th_wii = 0; th_page = 0; m_peek = 0; } else set_aisle(A_ALL), scr = S_STORE;
+        sfx_note(SFX_BACK); return;
     }
-    if (th_wii) {
-        float rx = RM;
-        for (int r = 3; r >= 0; r--) {
-            float w = pill_w(TH_REGION[r], false); rx -= w;
-            if (pill(rx, 130, w, 28, TH_REGION[r], -1, r == th_reg ? 1 : 0) && r != th_reg) { th_reg = r; th_page = 0; m_peek = 0; themes_scan(); sfx_note(SFX_PAGE); }
-            rx -= 6;
+    if (th_wii) {                                            /* the four regions */
+        float x = LM;
+        for (int r = 0; r < 4; r++) {
+            float w = pill_w(TH_REGION[r], false);
+            if (pill(x, 130, w, 28, TH_REGION[r], -1, r == th_reg ? 1 : 0) && r != th_reg) { th_reg = r; th_page = 0; m_peek = 0; themes_scan(); sfx_note(SFX_PAGE); }
+            x += w + 6;
+        }
+    } else {                                                 /* HBC, and the way into the Wii themes */
+        pill(LM, 130, 66, 28, "HBC", -1, 1);
+        if (pill(LM + 72, 130, 66, 28, "Wii", -1, 0)) {
+            sfx_note(SFX_PAGE);
+            if (set_wiiwarn) themes_open_wii(); else scr = S_TWARN;
+            return;
         }
     }
     int total = th_wii ? N_WII : N_HBC, pages = (total + TH_ROWS - 1) / TH_ROWS;
