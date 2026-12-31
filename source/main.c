@@ -68,7 +68,7 @@ static void apply_view(void)
 /* ------------------------------------------------------------------ icons and pictures */
 enum { I_SEARCH, I_BACK, I_REFRESH, I_DOWN, I_OK, I_TRASH, I_GEAR, I_INFO, I_WARN, I_WIFI, I_CLOUD, I_HOUR, I_SHIELD, I_BKSP, I_SHIFT, I_X, I_HOUSE,
        I_FOLDER, I_GAME, I_WRENCH, I_DESKTOP, I_FILM, I_ROCKET, I_ALL, I_STAR, I_DISC, I_LOCK, I_COUNT };
-static GRRLIB_texImg *IC[I_COUNT], *T_cursor;
+static GRRLIB_texImg *IC[I_COUNT], *T_cursor, *T_title;
 static GRRLIB_texImg *ld(const unsigned char *d) { return GRRLIB_LoadTexturePNG(d); }
 /* GRRLIB places a picture by the top left corner of its scaled size and turns it about that corner, so the
    corner is worked out from where the middle has to end up. */
@@ -156,8 +156,8 @@ static void qr_draw(const char *txt, float cx, float cy, int mod)
 }
 
 /* ------------------------------------------------------------------ app state */
-enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD, S_SELF, S_MGAMES, S_MLIST, S_MOD, S_MINST, S_MCONFIRM };
-static int scr = S_STORE;
+enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD, S_SELF, S_MGAMES, S_MLIST, S_MOD, S_MINST, S_MCONFIRM, S_TITLE };
+static int scr = S_TITLE;
 static bool running = true; static int exit_kind = 0; static bool menu_open = false, exit_confirm = false;
 static char toast[90] = ""; static int toast_t = 0;
 static void say(const char *m) { snprintf(toast, sizeof toast, "%s", m); toast_t = 150; }
@@ -1009,6 +1009,36 @@ static void kbd_apply(void)                           /* keys that act like Wii 
     }
 }
 
+/* ------------------------------------------------------------------ title screen */
+static float ramp(int from, int len) { float t = (app_t - from) / (float)len; return t < 0 ? 0 : t > 1 ? 1 : t; }
+static float ease_out_back(float t) { const float c1 = 1.9f, c3 = c1 + 1; float u = t - 1; return 1 + c3 * u * u * u + c1 * u * u; }
+#define FA(c, a) (((c) & 0xFFFFFF00u) | (u32)(a))
+#define TITLE_KEYS (WPAD_BUTTON_A | WPAD_BUTTON_B | WPAD_BUTTON_1 | WPAD_BUTTON_2 | WPAD_BUTTON_PLUS)
+
+/* The name pops out with a small overshoot once the start-up fade is nearly over. */
+static void title_name(float top)
+{
+    float sc = ease_out_back(ramp(26, 26));
+    if (!T_title || sc <= 0.02f) return;
+    float w = T_title->w, h = T_title->h;
+    GRRLIB_DrawImg(floorf(X(CX - w * sc / 2)), floorf(top + h / 2 - h * sc / 2), T_title, 0, sc, sc, 0xFFFFFFFF);
+}
+static bool have_sd;
+
+static void s_title(void)
+{
+    int al = (int)(255 * ramp(52, 16));
+    band(-my - 4, 480 + 2 * my + 8, C_BLUE);
+    title_name(130);
+    text(F_BOLD, 18, "Homebrew apps for your Wii!", CX, 250, FA(C_NAVY, al), "mm");
+    if (app_t < 52) return;
+    if (pill(CX - 80, 310, 160, 44, "Press A", -1, 1) || (pressed & TITLE_KEYS)) {
+        sfx_note(SFX_PAGE);
+        if (!have_sd) scr = S_NOSD;
+        else { scr = S_BUSY; job_start(J_CHECK, 0, false); }
+    }
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
@@ -1025,6 +1055,7 @@ int main(int argc, char **argv)
     FT_New_Memory_Face(ft, Oxanium_ExtraBold_ttf, Oxanium_ExtraBold_ttf_size, 0, &faces[F_LOGO]);
     FT_New_Memory_Face(ft, Nunito_Bold_ttf, Nunito_Bold_ttf_size, 0, &faces[F_BOLD]);
     FT_New_Memory_Face(ft, Nunito_SemiBold_ttf, Nunito_SemiBold_ttf_size, 0, &faces[F_SEMI]);
+    T_title = ld(title_logo_png);
     T_cursor = ld(cursor_png); if (T_cursor) GRRLIB_SetHandle(T_cursor, 24, 30);   /* turn about the fingertip */
     IC[I_SEARCH] = ld(ph_magnifying_glass_png); IC[I_BACK] = ld(ph_arrow_left_png); IC[I_REFRESH] = ld(ph_arrow_clockwise_png); IC[I_DOWN] = ld(ph_download_simple_png);
     IC[I_OK] = ld(ph_check_circle_png); IC[I_TRASH] = ld(ph_trash_png); IC[I_GEAR] = ld(ph_gear_png); IC[I_INFO] = ld(ph_info_png); IC[I_WARN] = ld(ph_warning_circle_png);
@@ -1034,8 +1065,7 @@ int main(int argc, char **argv)
     IC[I_FILM] = ld(ph_film_strip_png); IC[I_ROCKET] = ld(ph_rocket_png); IC[I_ALL] = ld(ph_squares_four_png); IC[I_STAR] = ld(ph_star_png); IC[I_DISC] = ld(ph_disc_png); IC[I_LOCK] = ld(ph_lock_png);
     WGL[G_A] = ld(wii_a_l_png); WGL[G_B] = ld(wii_b_l_png); WGL[G_PLUS] = ld(wii_plus_l_png); WGL[G_MINUS] = ld(wii_minus_l_png); WGL[G_HOME] = ld(wii_home_l_png); WGL[G_DPAD] = ld(wii_dpad_l_png);
     WGL[G_UP] = ld(wii_up_l_png); WGL[G_DOWN] = ld(wii_down_l_png); WGL[G_LEFT] = ld(wii_left_l_png); WGL[G_RIGHT] = ld(wii_right_l_png);
-    if (!sd) scr = S_NOSD;
-    else { scr = S_BUSY; job_start(J_CHECK, 0, false); }
+    have_sd = sd;
     while (running) {
         read_input(); kbd_apply();
         if (ntc > MAXT - 40) tcache_purge();
@@ -1047,7 +1077,7 @@ int main(int argc, char **argv)
         if (m_want >= 0 && job_state == 0) { int k = m_want; m_want = -1; job_start(k, 0, false); scr = S_BUSY; }
         if (list_pending && scr == S_STORE && job_state == 0) apply_list();
         switch (scr) {
-        case S_STORE: s_store(); break; case S_APP: s_app(); break; case S_BUSY: s_busy(); break; case S_KEYB: s_keyb(); break;
+        case S_TITLE: s_title(); break; case S_STORE: s_store(); break; case S_APP: s_app(); break; case S_BUSY: s_busy(); break; case S_KEYB: s_keyb(); break;
         case S_SETTINGS: s_settings(); break; case S_ABOUT: s_about(); break; case S_FIT: s_fit(); break; case S_ERROR: s_error(); break;
         case S_CONFIRM: s_confirm(); break; case S_NOSD: s_nosd(); break; case S_SELF: s_self(); break;
         case S_MGAMES: s_mgames(); break; case S_MLIST: s_mlist(); break; case S_MOD: s_mod(); break; case S_MINST: s_minst(); break; case S_MCONFIRM: s_mconfirm(); break;
