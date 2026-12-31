@@ -28,6 +28,7 @@
 #include "launch.h"
 #include <network.h>
 #include "repo.h"
+#include "stats.h"
 #include "md5file.h"
 #include "inst.h"
 #include "zipx.h"
@@ -292,13 +293,14 @@ static void go_page(int d)
 static void set_aisle(int a) { aisle = a; page = 0; slide_y = 18; build_view(); sfx_note(SFX_PAGE); }
 
 /* ------------------------------------------------------------------ background jobs: refresh the list, install, update */
-enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF, J_GAMES, J_MODLIST, J_MODINFO, J_MODGET };
+enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF, J_GAMES, J_MODLIST, J_MODINFO, J_MODGET, J_RATE };
 static int m_want = -1, m_want_kind;                /* a mod download waiting for the running job to end */
 #define PKG P_PKG
 static int job_kind, job_idx, job_rc; static char job_err[160]; static bool job_bg = false, cancelled = false;
 static volatile int job_phase, job_df, job_tf;       /* 0 connecting, 1 downloading, 2 checking, 3 unpacking */
 static volatile size_t job_got; static volatile double job_total;
-static int job_i; static char job_name[48]; static int upd_list[MAX_APPS], upd_n, upd_done;
+static int job_i, rate_stars; static char job_name[48], rate_app[40];
+static char *g_stats = NULL; static size_t g_slen = 0; static int upd_list[MAX_APPS], upd_n, upd_done;
 static lwp_t jthr; static bool jthr_live = false;
 static char *g_body = NULL; static size_t g_blen = 0; static char *g_osc = NULL; static size_t g_olen = 0; static bool list_pending = false, list_offline = false;
 static int err_code, err_retry = -1, err_back = S_STORE, err_arg;
@@ -323,6 +325,8 @@ static int do_list(void)
         char err[120] = "";
         if (http_get(OSC_LIST_URL, 2 * 1024 * 1024, (u8 **)&g_osc, &g_olen, dl_prog, err, sizeof err)) { free(g_osc); g_osc = NULL; }
     }
+    free(g_stats); g_stats = NULL; g_slen = 0;
+    if (!rc && !net_cancel) g_stats = stats_fetch(&g_slen);
     return rc;
 }
 /* Creates the folders an app asks for (for ROMs, saves and so on) and notes the new ones in the install record. */
@@ -367,6 +371,7 @@ static int install_one(const App *a)
     if (r) { inst_abort(tx); snprintf(job_err, sizeof job_err, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }
     make_app_dirs(a, tx);
     if (!inst_commit(tx, a, job_err, sizeof job_err)) return -401;
+    stats_installed(a->id);
     return 0;
 }
 #include "mods_jobs.h"
@@ -377,6 +382,7 @@ static void *job_thread(void *arg)
     if (!job_rc) {
         if (job_kind == J_LIST) job_rc = do_list();
         else if (job_kind == J_INSTALL) { job_rc = install_one(&apps[job_idx]); }
+        else if (job_kind == J_RATE) job_rc = stats_rate(rate_app, rate_stars);
         else if (job_kind == J_GAMES) job_rc = mods_games_job();
         else if (job_kind == J_MODLIST) job_rc = mods_list_job();
         else if (job_kind == J_MODINFO) job_rc = mods_info_job();
@@ -414,8 +420,9 @@ static void apply_list(void)
         repo_cache_save(g_body, g_blen);
         if (g_osc && repo_add_osc(g_osc, g_olen) >= 0) repo_osc_cache_save(g_osc, g_olen);
         else repo_osc_cache_load();
+        if (g_stats) stats_apply(g_stats, g_slen);
     }
-    free(g_body); g_body = NULL; free(g_osc); g_osc = NULL; list_pending = false;
+    free(g_body); g_body = NULL; free(g_osc); g_osc = NULL; free(g_stats); g_stats = NULL; list_pending = false;
     icons_reset(); sel = -1;
     if (n < 0) say(err[0] ? err : "The app list could not be read");
     else for (int i = 0; i < napps; i++) if (keep[0] && !strcmp(apps[i].id, keep)) sel = i;
@@ -453,6 +460,11 @@ static void job_finish(void)
         if (!job_rc) { self_done = true; scr = S_SELF; sfx_note(SFX_TOGGLE); }
         else if (cancelled || !strcmp(job_err, "Stopped")) { start_list(); say("Update stopped"); }
         else show_error(job_rc, -1, 0, S_SELF);
+        return;
+    }
+    if (job_kind == J_RATE) {
+        if (job_rc) say("Could not send your rating");
+        else { stats_remember(rate_app, rate_stars); say("Rating sent"); }
         return;
     }
     if (job_kind >= J_GAMES) { mods_job_done(); return; }
@@ -710,6 +722,29 @@ static void fact_row(float y, int n, const char *const *lab, const char *const *
         fit(f, sizeof f, F_BOLD, 15, val[i], cw - 10); text(F_BOLD, 15, f, x, y + 18, C_NAVY, "mm");
     }
 }
+/* One line under the picture: the average rating and download count. Once the app is installed the stars can be pressed. */
+static void rating_row(const App *a, float y, bool can_rate)
+{
+    if (!stats_known()) return;
+    char t[80], avg[40] = "No ratings yet";
+    if (a->votes > 0) { int tenths = (a->stars * 10 + a->votes / 2) / a->votes; snprintf(avg, sizeof avg, "%d.%d of 5 from %d", tenths / 10, tenths % 10, a->votes); }
+    snprintf(t, sizeof t, "%s,  %d download%s", avg, a->downloads, a->downloads == 1 ? "" : "s");
+    float tl = tw(F_SEMI, 13, t), sw = can_rate ? 5 * 24 + 18 : 0, x = floorf(CX - (sw + tl) / 2);
+    if (can_rate) {
+        int mine = stats_mine(a->id), over = 0;
+        for (int s = 1; s <= 5; s++) if (hit(x + (s - 1) * 24, y - 12, 24, 24)) over = s;
+        for (int s = 1; s <= 5; s++) {
+            u32 c = over ? (s <= over ? C_DEEP : C_EDGE) : (s <= mine ? C_NAVY : C_EDGE);
+            icon_c(I_STAR, x + (s - 1) * 24 + 12, y, 20, c, 0);
+            if (click(x + (s - 1) * 24, y - 12, 24, 24)) {
+                if (job_state) say("Busy, try again in a moment");
+                else { snprintf(rate_app, sizeof rate_app, "%s", a->id); rate_stars = s; job_start(J_RATE, sel, true); sfx_note(SFX_SELECT); }
+            }
+        }
+        x += sw;
+    }
+    text(F_SEMI, 13, t, x, y, C_GREY, "lm");
+}
 static void s_app(void)
 {
     if (sel < 0 || sel >= napps) { scr = S_STORE; return; }
@@ -730,18 +765,19 @@ static void s_app(void)
       if (tw(F_LOGO, 28, a->name) + LM + 50 < x - 8) { rrect(x, 27, w, 26, 0, stt == IS_UPDATE ? C_YELLOW : C_WHITE); text(F_BOLD, 13, sb, x + w / 2, 40, C_NAVY, "mm"); } }
     /* picture, then the facts in a row */
     const Img *im = icon_get(sel);
-    if (im) { float sc = fminf(172.0f / im->w, 60.0f / im->h); if (sc > 1.4f) sc = 1.4f; float dw = im->w * sc, dh = im->h * sc; GRRLIB_DrawImg(floorf(X(CX - dw / 2)), floorf(78 + (60 - dh) / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
-    else { rrect(CX - 92, 78, 184, 60, 0, C_PALE); icon_c(cat_icon(a->category), CX, 108, 36, C_DEEP, 0); }
+    if (im) { float sc = fminf(172.0f / im->w, 50.0f / im->h); if (sc > 1.4f) sc = 1.4f; float dw = im->w * sc, dh = im->h * sc; GRRLIB_DrawImg(floorf(X(CX - dw / 2)), floorf(74 + (50 - dh) / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
+    else { rrect(CX - 92, 74, 184, 50, 0, C_PALE); icon_c(cat_icon(a->category), CX, 99, 32, C_DEEP, 0); }
+    rating_row(a, 140, stt != IS_NONE);
     char sz[24]; fmt_size(a->size, sz, sizeof sz);
     const char *lab[5] = { "By", "Version", "Download", "Category", "Updated" };
     const char *val[5] = { a->author[0] ? a->author : "not listed", a->version[0] ? a->version : "not listed", sz, a->category, a->date[0] ? a->date : "not listed" };
-    fact_row(154, 5, lab, val);
-    rrect(LM, 188, CWD, 2, 0, C_PALE);
+    fact_row(164, 5, lab, val);
+    rrect(LM, 196, CWD, 2, 0, C_PALE);
     /* description */
     char lines[28][80]; int nl = wrap_lines(lines, 28, F_SEMI, 16, a->longd, CWD - 90); int vis = 5;
     int maxs = nl > vis ? nl - vis : 0; if (pressed & WPAD_BUTTON_DOWN) desc_scroll++; if (pressed & WPAD_BUTTON_UP) desc_scroll--;
     if (desc_scroll > maxs) desc_scroll = maxs; if (desc_scroll < 0) desc_scroll = 0;
-    for (int i = 0; i < vis && desc_scroll + i < nl; i++) text(F_SEMI, 16, lines[desc_scroll + i], CX, 208 + i * 22, C_NAVY, "mm");
+    for (int i = 0; i < vis && desc_scroll + i < nl; i++) text(F_SEMI, 16, lines[desc_scroll + i], CX, 214 + i * 22, C_NAVY, "mm");
     if (maxs > 0) {
         float bx = RM - 28;
         bool u = desc_scroll > 0, d = desc_scroll < maxs, hu = hit(bx, 198, 28, 24), hd = hit(bx, 282, 28, 24);
@@ -968,6 +1004,7 @@ static void s_settings(void)
 }
 static const char *ABOUT_P[] = {
     "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com).",
+    "Downloads and ratings are counted with a random number made for your Wii, not your name.",
     "The music is Kokuhaku by giggles.",
     "Fonts: Oxanium and Nunito. Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors. Typing sounds: Keyboard Soundpack #1 by unicaegames.",
     "Code: libogc and libfat, GRRLIB, FreeType, libpng, libjpeg-turbo, zlib, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki.",

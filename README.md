@@ -13,6 +13,12 @@ An app store for Wii homebrew. It installs, updates and removes apps from its ow
 - Riivolution mods in zip, 7z or rar, installed and removed from the Mods tab.
 - Works with the Wii Remote, Classic Controller, Wii U Pro Controller, GameCube controller or a USB keyboard.
 
+## Ratings and downloads
+
+Each app page shows how many Wiis installed it and its average rating. You can give 1 to 5 stars once the app is installed.
+
+The shop sends the app's name, your stars and a random number it makes for your Wii (`apps/depanneur/id.txt`). Nothing else is saved. The server code is in [`server`](server).
+
 ## Using it
 
 1. Download `Depanneur.zip` from Releases and copy `apps/depanneur` into `apps` on your SD card or USB drive.

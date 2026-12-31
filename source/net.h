@@ -20,6 +20,7 @@ int http_do(HttpReq *q);
 int http_save(const char *url, const char *path, net_progress_fn prog, char *err, size_t errlen);
 void url_encode(const char *in, char *out, size_t outlen);
 int  net_ca_count(void);
+int  net_random(u8 *out, size_t n);          /* 0 on success; call after net_setup */
 extern char diag[160];
 extern volatile int net_cancel;   /* set to 1 to stop a transfer in progress */
 void net_entropy_feed(u64 v);

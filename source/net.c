@@ -277,6 +277,13 @@ int http_do(HttpReq *q)     /* one transfer at a time: the picture thread and th
     }
     LWP_MutexUnlock(net_mx); return r;
 }
+int net_random(u8 *out, size_t n)
+{
+    if (!net_mx_ok) { LWP_MutexInit(&net_mx, true); net_mx_ok = true; }
+    LWP_MutexLock(net_mx);
+    int r = mbedtls_ctr_drbg_random(&drbg, out, n);
+    LWP_MutexUnlock(net_mx); return r;
+}
 static int http_do_inner(HttpReq *q)
 {
     /* GitHub sends release downloads through a signed address close to 1000 characters long, and its reply header is

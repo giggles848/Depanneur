@@ -8,7 +8,7 @@
 /* Depanneur keeps its own files on the drive it was started from (the "home" drive). Apps are installed to the
    drive picked in Settings, and Riivolution mods to the SD card when there is one. A drive is "sd:/" or "usb:/".
    These paths are filled in by store_init. */
-extern char P_ROOT[64], P_ICONS[64], P_SETTINGS[64], P_LIST_URL[64], P_LIST[64], P_LIST_TMP[64], P_OSC[64],
+extern char P_ROOT[64], P_ICONS[64], P_SETTINGS[64], P_LIST_URL[64], P_LIST[64], P_LIST_TMP[64], P_OSC[64], P_ID[64], P_RATINGS[64],
             P_PKG[64], P_MOD_PKG[64], P_SELF_ZIP[64], P_STAGE[64], P_STAGED_APP[64], P_BOOT[64], P_BOOT_OLD[64];
 
 extern char app_drive[8];                /* where apps are installed: "sd:/" or "usb:/" */

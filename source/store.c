@@ -15,7 +15,7 @@ static bool sd_ok = false;
 int set_clicks = 1, set_padx = -1, set_pady = -1, set_sort = 0, set_rumble = 1, set_music = 1;
 char list_url[300] = DEFAULT_LIST_URL;
 
-char P_ROOT[64], P_ICONS[64], P_SETTINGS[64], P_LIST_URL[64], P_LIST[64], P_LIST_TMP[64], P_OSC[64],
+char P_ROOT[64], P_ICONS[64], P_SETTINGS[64], P_LIST_URL[64], P_LIST[64], P_LIST_TMP[64], P_OSC[64], P_ID[64], P_RATINGS[64],
      P_PKG[64], P_MOD_PKG[64], P_SELF_ZIP[64], P_STAGE[64], P_STAGED_APP[64], P_BOOT[64], P_BOOT_OLD[64];
 char app_drive[8] = "sd:/";
 int has_sd, has_usb;
@@ -63,7 +63,7 @@ static int wants_usb(void)
 static void set_paths(void)
 {
 #define P(var, rest) snprintf(var, sizeof var, "%sapps/depanneur" rest, home)
-    P(P_ROOT, ""); P(P_ICONS, "/cache/icons"); P(P_SETTINGS, "/settings.txt"); P(P_LIST_URL, "/list_url.txt");
+    P(P_ROOT, ""); P(P_ICONS, "/cache/icons"); P(P_SETTINGS, "/settings.txt"); P(P_LIST_URL, "/list_url.txt"); P(P_ID, "/id.txt"); P(P_RATINGS, "/ratings.txt");
     P(P_LIST, "/cache/list.json"); P(P_LIST_TMP, "/cache/list.tmp"); P(P_OSC, "/cache/osc.json");
     P(P_PKG, "/cache/package.zip"); P(P_MOD_PKG, "/cache/mod.bin"); P(P_SELF_ZIP, "/cache/self.zip");
     P(P_STAGE, "/cache/self/"); P(P_STAGED_APP, "/cache/self/apps/depanneur");
