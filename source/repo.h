@@ -17,6 +17,7 @@ typedef struct {
     char shortd[110], longd[760], needs[100], source[160];
     char zip[240], icon[240], sha[65];
     long long size;         /* bytes of the zip, 0 if not given */
+    long long unpacked;     /* bytes once unpacked, 0 if not given */
     bool nand;              /* the app says it writes to the Wii's internal memory */
     char md5[33];           /* used in place of sha for Open Shop Channel apps */
     char dirs[1024];         /* folders to create after unpacking, one per line, no leading slash */
@@ -39,7 +40,7 @@ bool repo_cache_load(char *err, size_t errlen);           /* parses the saved co
 int  repo_add_osc(const char *json, size_t len);
 bool repo_osc_cache_save(const char *json, size_t len);
 bool repo_osc_cache_load(void);
-void repo_sort(int *order, int n, int mode);               /* 0 name, 1 newest first */
+void repo_sort(int *order, int n, int mode);               /* 0 name, 1 newest, 2 most downloaded, 3 top rated */
 void ascii_fold(const char *in, char *out, size_t n);
 int  ver_cmp(const char *a, const char *b);                /* <0 if a is older than b, 0 same, >0 newer */
 #endif

@@ -213,6 +213,7 @@ int repo_add_osc(const char *json, size_t len)
             if (nm && !strstr(a->needs, nm) && l + strlen(nm) + 3 < sizeof a->needs) snprintf(a->needs + l, sizeof a->needs - l, "%s%s", l ? ", " : "", nm);
         }
         json_t *sz = json_object_get(zip, "size"); if (json_is_integer(sz) && json_integer_value(sz) > 0) a->size = (long long)json_integer_value(sz);
+        json_t *us = json_object_get(e, "uncompressed_size"); if (json_is_integer(us) && json_integer_value(us) > 0) a->unpacked = (long long)json_integer_value(us);
         json_t *rd = json_object_get(e, "release_date");
         if (json_is_integer(rd) && json_integer_value(rd) > 0) {
             time_t t = (time_t)json_integer_value(rd); struct tm *tm = gmtime(&t);
@@ -253,7 +254,28 @@ static int cmp_new_idx(const void *a, const void *b)
     int c = strcmp(apps[*(const int *)b].date, apps[*(const int *)a].date);       /* ISO dates sort as text, newest first */
     return c ? c : cmp_name_idx(a, b);
 }
-void repo_sort(int *order, int n, int mode) { qsort(order, (size_t)n, sizeof *order, mode == 1 ? cmp_new_idx : cmp_name_idx); }
+static int cmp_popular_idx(const void *a, const void *b)
+{
+    int d = apps[*(const int *)b].downloads - apps[*(const int *)a].downloads;
+    return d ? d : cmp_name_idx(a, b);
+}
+/* Highest average first, then most ratings. Apps nobody has rated go last. */
+static int cmp_rated_idx(const void *a, const void *b)
+{
+    const App *x = &apps[*(const int *)a], *y = &apps[*(const int *)b];
+    if (!x->votes != !y->votes) return x->votes ? -1 : 1;
+    if (x->votes) {
+        long long d = (long long)y->stars * x->votes - (long long)x->stars * y->votes;
+        if (d) return d > 0 ? 1 : -1;
+        if (x->votes != y->votes) return y->votes - x->votes;
+    }
+    return cmp_popular_idx(a, b);
+}
+void repo_sort(int *order, int n, int mode)
+{
+    int (*by[4])(const void *, const void *) = { cmp_name_idx, cmp_new_idx, cmp_popular_idx, cmp_rated_idx };
+    qsort(order, (size_t)n, sizeof *order, by[mode >= 0 && mode < 4 ? mode : 0]);
+}
 
 int ver_cmp(const char *a, const char *b)
 {

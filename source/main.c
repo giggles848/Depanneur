@@ -132,6 +132,7 @@ static u32 mixc(u32 a, u32 b, float t)
 static void fmt_size(long long b, char *o, size_t n)
 {
     if (b <= 0) snprintf(o, n, "not listed");
+    else if (b >= 1073741824LL) snprintf(o, n, "%.1f GB", b / 1073741824.0);
     else if (b >= 1048576) snprintf(o, n, "%.1f MB", b / 1048576.0);
     else if (b >= 1024) snprintf(o, n, "%lld KB", b / 1024);
     else snprintf(o, n, "%lld bytes", b);
@@ -176,8 +177,9 @@ static int sel = -1;                                   /* the app whose page is 
 static int st_[MAX_APPS];                              /* install state of every app */
 static bool can_open[MAX_APPS];                        /* installed and has a boot.dol */
 static int n_upd, n_inst;
+static long long room = -1; static char room_on;        /* free bytes on the app drive, asked again after each job */
 static int view[MAX_APPS], nview, page, aisle, rail_off;
-enum { A_ALL, A_NEW, A_UPDATES, A_INSTALLED, A_CATS };          /* the tabs; categories follow */
+enum { A_ALL, A_NEW, A_UPDATES, A_INSTALLED, A_FAVS, A_QUEUE, A_CATS };          /* the tabs; categories follow */
 #define NEW_COUNT 14                                            /* the New tab: the most recently added or updated */
 static char query[40] = "";
 static char cats[12][24]; static int ncats, cat_n[12];
@@ -269,13 +271,15 @@ static bool query_match(const App *a)
     if (!query[0]) return true;
     return strcasestr(a->name, query) || strcasestr(a->author, query) || strcasestr(a->shortd, query) || strcasestr(a->category, query);
 }
+#include "lists_ui.h"
 static void build_view(void)
 {
     if (aisle >= A_CATS + ncats) aisle = 0;
     nview = 0;
     for (int i = 0; i < napps; i++) {
         bool ok = aisle == A_ALL || (aisle == A_NEW && apps[i].date[0]) || (aisle == A_UPDATES && st_[i] == IS_UPDATE) ||
-                  (aisle == A_INSTALLED && (st_[i] == IS_OK || st_[i] == IS_UPDATE)) || (aisle >= A_CATS && !strcasecmp(apps[i].category, cats[aisle - A_CATS]));
+                  (aisle == A_INSTALLED && (st_[i] == IS_OK || st_[i] == IS_UPDATE)) || (aisle == A_FAVS && list_find(&favs, apps[i].id) >= 0) ||
+                  (aisle == A_QUEUE && list_find(&queue, apps[i].id) >= 0) || (aisle >= A_CATS && !strcasecmp(apps[i].category, cats[aisle - A_CATS]));
         if (ok && query_match(&apps[i])) view[nview++] = i;
     }
     repo_sort(view, nview, aisle == A_NEW ? 1 : set_sort);
@@ -294,7 +298,7 @@ static void go_page(int d)
 static void set_aisle(int a) { aisle = a; page = 0; slide_y = 18; build_view(); sfx_note(SFX_PAGE); }
 
 /* ------------------------------------------------------------------ background jobs: refresh the list, install, update */
-enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF, J_GAMES, J_MODLIST, J_MODINFO, J_MODGET, J_RATE };
+enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF, J_QUEUE, J_GAMES, J_MODLIST, J_MODINFO, J_MODGET, J_RATE };
 static int m_want = -1, m_want_kind;                /* a mod download waiting for the running job to end */
 #define PKG P_PKG
 static int job_kind, job_idx, job_rc; static char job_err[160]; static bool job_bg = false, cancelled = false;
@@ -352,8 +356,20 @@ static void make_app_dirs(const App *a, InstTx *tx)
     }
 }
 
+/* Room needed on the drive for the download and for the unpacked files. 0 = it fits (or the drive cannot say). */
+static long long space_short(const App *a, char *drive_name, size_t n)
+{
+    long long zip = a->size, out = a->unpacked > 0 ? a->unpacked : a->size, spare = 1024 * 1024;
+    bool one = !strncmp(PKG, app_drive, 3);
+    long long free_app = drive_free(app_drive), free_pkg = drive_free(PKG);
+    if (free_app >= 0 && free_app < out + (one ? zip : 0) + spare) { snprintf(drive_name, n, "%s", app_drive[0] == 'u' ? "USB" : "SD"); return out + (one ? zip : 0); }
+    if (!one && free_pkg >= 0 && free_pkg < zip + spare) { snprintf(drive_name, n, "%s", PKG[0] == 'u' ? "USB" : "SD"); return zip; }
+    return 0;
+}
 static int install_one(const App *a)
 {
+    { char dn[8]; long long need = space_short(a, dn, sizeof dn);
+      if (need) { char s[24]; fmt_size(need, s, sizeof s); snprintf(job_err, sizeof job_err, "%s needs about %s free on the %s drive.", a->name, s, dn); return -403; } }
     job_phase = 1; job_got = 0; job_total = a->size > 0 ? (double)a->size : -1;
     remove(PKG);
     int rc = http_save(a->zip, PKG, dl_prog, job_err, sizeof job_err);
@@ -407,6 +423,7 @@ static void job_start(int kind, int idx, bool bg)
     if (kind == J_INSTALL) snprintf(job_name, sizeof job_name, "%s", apps[idx].name);
     if (kind == J_SELF) snprintf(job_name, sizeof job_name, "Depanneur");
     if (kind == J_MODGET) snprintf(job_name, sizeof job_name, "%.47s", m_cur.name);
+    if (kind == J_QUEUE) { upd_n = 0; upd_done = 0; for (int i = 0; i < napps; i++) if (list_find(&queue, apps[i].id) >= 0) upd_list[upd_n++] = i; job_i = 0; }
     if (kind == J_UPDATEALL) { upd_n = 0; upd_done = 0; for (int i = 0; i < napps; i++) if (st_[i] == IS_UPDATE) upd_list[upd_n++] = i; job_i = 0; }
     LWP_CreateThread(&jthr, job_thread, NULL, NULL, 256 * 1024, 64);
     jthr_live = true;
@@ -495,11 +512,14 @@ static void job_finish(void)
         return;
     }
     if (job_kind >= J_GAMES) { mods_job_done(); return; }
+    room_on = 0;
+    if (job_kind == J_INSTALL && !job_rc) list_remove(&queue, apps[job_idx].id);
+    if (job_kind == J_QUEUE) for (int i = 0; i < upd_done; i++) list_remove(&queue, apps[upd_list[i]].id);
     refresh_states(); build_view();
     if (cancelled || (job_rc == -404 && !strcmp(job_err, "Stopped"))) { scr = job_kind == J_INSTALL ? S_APP : S_STORE; say("Stopped"); return; }
     if (job_rc) { show_error(job_rc, job_kind, job_idx, job_kind == J_INSTALL ? S_APP : S_STORE); return; }
     if (job_kind == J_INSTALL) { char m[90]; snprintf(m, sizeof m, "Installed %s", apps[job_idx].name); say(m); scr = S_APP; }
-    else { char m[90]; snprintf(m, sizeof m, "Updated %d app%s", upd_done, upd_done == 1 ? "" : "s"); say(m); scr = S_STORE; }
+    else { char m[90]; snprintf(m, sizeof m, "%s %d app%s", job_kind == J_QUEUE ? "Installed" : "Updated", upd_done, upd_done == 1 ? "" : "s"); say(m); scr = S_STORE; }
 }
 
 /* ------------------------------------------------------------------ widgets */
@@ -558,7 +578,7 @@ static void kb_finish(void)
         if (!kb_buf[0]) { scr = S_MGAMES; return; }
         snprintf(g_query, sizeof g_query, "%s", kb_buf); mods_start(J_GAMES); return;
     }
-    snprintf(query, sizeof query, "%s", kb_buf); page = 0; if (aisle == 1 || aisle == 2) aisle = 0; build_view(); scr = S_STORE; sfx_note(SFX_PAGE); }
+    snprintf(query, sizeof query, "%s", kb_buf); page = 0; if (aisle > A_NEW && aisle < A_CATS) aisle = A_ALL; build_view(); scr = S_STORE; sfx_note(SFX_PAGE); }
 static bool kbd_char_ok(char c) { return isalnum((unsigned char)c) || c == ' ' || c == '-' || c == '_' || c == '.' || c == '\'' || c == '+'; }
 static void tail_fit(char *out, size_t n, int f, int sz, const char *s, float maxw) { snprintf(out, n, "%s", s); while (out[0] && tw(f, sz, out) > maxw) memmove(out, out + 1, strlen(out)); }
 static const char *KR[5] = { "1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm", "-_.'+" };
@@ -606,6 +626,8 @@ static void aisle_label(int a, char *out, size_t n, int *count)
     else if (a == A_NEW) { snprintf(out, n, "New"); *count = napps < NEW_COUNT ? napps : NEW_COUNT; }
     else if (a == A_UPDATES) { snprintf(out, n, "Updates"); *count = n_upd; }
     else if (a == A_INSTALLED) { snprintf(out, n, "Installed"); *count = n_inst; }
+    else if (a == A_FAVS) { snprintf(out, n, "Favorites"); *count = list_count(&favs); }
+    else if (a == A_QUEUE) { snprintf(out, n, "Queue"); *count = list_count(&queue); }
     else { snprintf(out, n, "%s", cats[a - A_CATS]); *count = cat_n[a - A_CATS]; }
 }
 
@@ -656,8 +678,8 @@ static void s_store(void)
     float cx = RM + 10;
     { float w = pill_w("Settings", false) - 14; cx -= w; if (pill(cx, 28, w, 34, "Settings", -1, 2)) { scr = S_SETTINGS; sfx_note(SFX_PAGE); return; } }
     { float w = pill_w("Refresh", false) - 14; cx -= w + 4; if (pill(cx, 28, w, 34, "Refresh", -1, 2) && job_state == 0) { list_offline = false; job_start(J_LIST, 0, true); say("Checking for new apps"); } }
-    { const char *l = set_sort ? "Newest" : "A to Z"; float w = pill_w("Newest", false) - 14; cx -= w + 4;
-      if (pill(cx, 28, w, 34, l, -1, 2) || (pressed & WPAD_BUTTON_2)) { set_sort = !set_sort; settings_save(); page = 0; build_view(); sfx_note(SFX_TOGGLE); } }
+    { static const char *const SORTS[4] = { "A to Z", "Newest", "Popular", "Top rated" }; const char *l = SORTS[set_sort]; float w = pill_w("Top rated", false) - 14; cx -= w + 4;
+      if (pill(cx, 28, w, 34, l, -1, 2) || (pressed & WPAD_BUTTON_2)) { set_sort = (set_sort + 1) % 4; settings_save(); page = 0; build_view(); sfx_note(SFX_TOGGLE); } }
     { char ql[44]; if (query[0]) fit(ql, sizeof ql, F_BOLD, 15, query, 90); else snprintf(ql, sizeof ql, "Search");
       float w = tw(F_BOLD, 15, ql) + 20 + (query[0] ? 26 : 0); cx -= w + 4;
       if (query[0] && click(cx + w - 26, 28, 26, 34)) { query[0] = 0; page = 0; build_view(); sfx_note(SFX_BACK); }
@@ -667,7 +689,9 @@ static void s_store(void)
     /* categories as a row of tabs; arrows appear when they do not all fit */
     band(84, 36, C_NAVY);
     int na = A_CATS + ncats; if (rail_off >= na) rail_off = na - 1; if (rail_off < 0) rail_off = 0;
-    float total = 0; for (int a = 0; a < na; a++) { char lb[40]; int cnt; aisle_label(a, lb, sizeof lb, &cnt); total += tw(F_BOLD, 15, lb) + 20; }
+    /* Favorites and Queue get a tab only while they have something in them, so the categories keep their room. */
+    bool hide[A_CATS] = { 0 }; hide[A_FAVS] = aisle != A_FAVS && !list_count(&favs); hide[A_QUEUE] = aisle != A_QUEUE && !list_count(&queue);
+    float total = 0; for (int a = 0; a < na; a++) { char lb[40]; int cnt; if (a < A_CATS && hide[a]) continue; aisle_label(a, lb, sizeof lb, &cnt); total += tw(F_BOLD, 15, lb) + 20; }
     bool more = total > CWD; if (!more) rail_off = 0;
     float tx = more ? LM + 30 : LM - 10, lim = more ? RM - 30 : RM + 10;
     bool cut_off = false;
@@ -678,6 +702,7 @@ static void s_store(void)
       if (click(x, 84, w, 36)) { mods_scan_installed(); m_found = false; g_page = 0; scr = S_MGAMES; sfx_note(SFX_PAGE); return; }
       lim -= w + 4; if (total > lim - (LM - 10)) { more = true; tx = LM + 30; lim = x - 34; } }
     for (int a = rail_off; a < na; a++) {
+        if (a < A_CATS && hide[a]) continue;
         char lb[40]; int cnt; aisle_label(a, lb, sizeof lb, &cnt);
         float w = tw(F_BOLD, 15, lb) + 20;
         if (tx + w > lim) { cut_off = true; break; }
@@ -697,8 +722,8 @@ static void s_store(void)
     float lw = floorf(CWD * 0.62f), sx = LM + lw + 22;
     shelf_cols = 1; if (per_page != LIST_ROWS) { per_page = LIST_ROWS; build_view(); }
     if (nview == 0) {
-        const char *l1 = napps == 0 ? "No apps" : aisle == A_UPDATES ? "No updates" : aisle == A_INSTALLED ? "Nothing installed" : "No matches";
-        const char *l2 = napps == 0 ? "The list did not load." : aisle == A_UPDATES ? "Your apps are current." : "";
+        const char *l1 = napps == 0 ? "No apps" : aisle == A_UPDATES ? "No updates" : aisle == A_INSTALLED ? "Nothing installed" : aisle == A_FAVS ? "No favorites yet" : aisle == A_QUEUE ? "Nothing queued" : "No matches";
+        const char *l2 = napps == 0 ? "The list did not load." : aisle == A_UPDATES ? "Your apps are current." : aisle == A_FAVS ? "Mark one from its page." : aisle == A_QUEUE ? "Add apps from their pages." : "";
         text(F_BOLD, 24, l1, CX, *l2 ? 260 : 276, C_NAVY, "mm"); if (*l2) text(F_SEMI, 15, l2, CX, 292, C_GREY, "mm");
     } else {
         int first = page * per_page; bool shown = false;
@@ -713,6 +738,7 @@ static void s_store(void)
     /* footer: button hints and the page control */
     footer();
     if (aisle == A_UPDATES && n_upd > 0 && job_state == 0) { char ul[40]; snprintf(ul, sizeof ul, "Update all (%d)", n_upd); if (pill(LM, 434, pill_w(ul, false) + 6, 32, ul, -1, 0)) { job_start(J_UPDATEALL, 0, false); scr = S_BUSY; } }
+    if (aisle == A_QUEUE && list_count(&queue) > 0 && job_state == 0) { char ql[40]; snprintf(ql, sizeof ql, "Install all (%d)", list_count(&queue)); if (pill(LM, 434, pill_w(ql, false) + 6, 32, ql, -1, 0)) { job_start(J_QUEUE, 0, false); scr = S_BUSY; } }
     else if (nview > per_page) keyrun("A Open   + - Page   1 Search   2 Sort", LM, 450, 15, C_WHITE, "lm");
     else keyrun("A Open   1 Search   2 Sort", CX, 450, 15, C_WHITE, "mm");
     int pages = nview ? (nview + per_page - 1) / per_page : 1;
@@ -798,6 +824,14 @@ static void s_app(void)
     if (im) { float sc = fminf(172.0f / im->w, 50.0f / im->h); if (sc > 1.4f) sc = 1.4f; float dw = im->w * sc, dh = im->h * sc; GRRLIB_DrawImg(floorf(X(CX - dw / 2)), floorf(74 + (50 - dh) / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
     else { rrect(CX - 92, 74, 184, 50, 0, C_PALE); icon_c(cat_icon(a->category), CX, 99, 32, C_DEEP, 0); }
     rating_row(a, 140, stt != IS_NONE);
+    { bool fav = list_find(&favs, a->id) >= 0; const char *fl = fav ? "Favorited" : "Favorite";
+      if (pill(LM, 84, pill_w("Favorited", false), 32, fl, -1, fav ? 1 : 0)) {
+          if (list_toggle(&favs, a->id)) { favs_save(); build_view(); } else say("Favorites are full");
+          sfx_note(SFX_TOGGLE); }
+      if (stt != IS_OK) { bool q = list_find(&queue, a->id) >= 0; const char *ql = q ? "Queued" : "Add to queue"; float w = pill_w("Add to queue", false);
+          if (pill(RM - w, 84, w, 32, ql, -1, q ? 1 : 0) && job_state != 1) {
+              if (list_toggle(&queue, a->id)) build_view(); else say("The queue is full");
+              sfx_note(SFX_TOGGLE); } } }
     char sz[24]; fmt_size(a->size, sz, sizeof sz);
     const char *lab[5] = { "By", "Version", "Download", "Category", "Updated" };
     const char *val[5] = { a->author[0] ? a->author : "not listed", a->version[0] ? a->version : "not listed", sz, a->category, a->date[0] ? a->date : "not listed" };
@@ -838,7 +872,10 @@ static void s_app(void)
       x += iw + 10;
       if (rw) { if (pill(x, y, rw, 40, "Remove", -1, 0)) { scr = S_CONFIRM; sfx_note(SFX_SELECT); return; } x += rw + 10; }
       if (qw && pill(x, y, qw, 40, src, -1, 0)) { qr_open = true; sfx_note(SFX_PAGE); } }
-    hint(maxs > 0 ? "A Select   B Back   Up Down Scroll" : "A Select   B Back");
+    { char h[100] = "A Select   B Back", f[24]; if (room_on != app_drive[0]) { room = drive_free(app_drive); room_on = app_drive[0]; }
+      if (maxs > 0) snprintf(h, sizeof h, "A Select   B Back   Up Down Scroll");
+      if (room >= 0) { fmt_size(room, f, sizeof f); size_t l = strlen(h); snprintf(h + l, sizeof h - l, "   %s free on %s", f, app_drive[0] == 'u' ? "USB" : "SD"); }
+      hint(h); }
 }
 
 static void s_confirm(void)
@@ -853,7 +890,7 @@ static void s_confirm(void)
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, "Deletes the files Depanneur installed. Saves and settings made by the app are kept.", 370);
     for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 218 + i * 21, C_NAVY, "mm");
     if (pill(CX - 190, 290, 180, 40, "Remove it", -1, 1)) {
-        int r = inst_remove(a->id); refresh_states(); build_view(); scr = S_APP;
+        int r = inst_remove(a->id); room_on = 0; refresh_states(); build_view(); scr = S_APP;
         char m[80]; if (r >= 0) snprintf(m, sizeof m, "Removed %s", a->name); else snprintf(m, sizeof m, "Depanneur has no record of installing this"); say(m); sfx_note(SFX_BACK); return;
     }
     if (pill(CX + 10, 290, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_APP; sfx_note(SFX_BACK); }
@@ -863,11 +900,11 @@ static void s_confirm(void)
 /* ------------------------------------------------------------------ busy and error */
 static void s_busy(void)
 {
-    bool files = job_kind == J_INSTALL || job_kind == J_UPDATEALL || job_kind == J_SELF || job_kind == J_MODGET;
+    bool files = job_kind == J_INSTALL || job_kind == J_UPDATEALL || job_kind == J_QUEUE || job_kind == J_SELF || job_kind == J_MODGET;
     float h = files ? 300 : 250, y = 212 - h / 2;
     card(CX - 220, y, 440, h);
     const char *title = job_kind == J_GAMES ? "Finding games" : job_kind == J_MODLIST ? "Getting mods" : job_kind == J_MODINFO ? "Opening the mod" :
-                        job_kind == J_MODGET ? "Installing" : job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL ? "Installing" :
+                        job_kind == J_MODGET ? "Installing" : job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL || job_kind == J_QUEUE ? "Installing" :
                         job_kind == J_SELF ? "Updating Depanneur" : "Updating your apps";
     text(F_LOGO, 24, title, CX, y + 38, C_NAVY, "mm");
     spinner(CX, y + 102, C_NAVY, C_WHITE);
@@ -877,7 +914,7 @@ static void s_busy(void)
     else if (job_kind == J_LIST) snprintf(m1, sizeof m1, job_phase == 0 ? "Connecting..." : "Getting the app list...");
     else {
         char nm[48]; snprintf(nm, sizeof nm, "%s", job_name);
-        if (job_kind == J_UPDATEALL) snprintf(m2, sizeof m2, "App %d of %d", job_i + 1 > upd_n ? upd_n : job_i + 1, upd_n);
+        if (job_kind == J_UPDATEALL || job_kind == J_QUEUE) snprintf(m2, sizeof m2, "App %d of %d", job_i + 1 > upd_n ? upd_n : job_i + 1, upd_n);
         if (job_phase == 0) snprintf(m1, sizeof m1, "Connecting...");
         else if (job_phase == 1) { snprintf(m1, sizeof m1, "Downloading %s", nm); if (job_total > 0) frac = (float)(job_got / job_total); }
         else if (job_phase == 2) { snprintf(m1, sizeof m1, "Checking %s", nm); if (job_total > 0) frac = (float)(job_got / job_total); }
@@ -909,6 +946,7 @@ static void s_error(void)
     case -201: ic = I_CLOUD; t = "Not found"; m = "The file is no longer at that address."; break;
     case -202: ic = I_LOCK; t = "Access refused"; m = "The server will not give this file out without an account."; break;
     case -401: ic = I_FOLDER; t = "Drive problem"; m = job_err[0] ? job_err : "The SD card or USB drive could not be read or written. Make sure it is plugged in and not locked."; break;
+    case -403: ic = I_FOLDER; t = "Not enough space"; break;
     case -402: ic = I_FOLDER; t = "Too big for this drive"; m = "A drive formatted as FAT32 cannot hold a file of 4 GB or more."; break;
     case -404: ic = I_DOWN; t = "Transfer stopped"; m = "The connection dropped before the download finished."; break;
     case -601: ic = I_WARN; t = "Out of memory"; m = "This is too big for the Wii to handle."; break;
@@ -1175,6 +1213,7 @@ int main(int argc, char **argv)
     FT_New_Memory_Face(ft, Nunito_Bold_ttf, Nunito_Bold_ttf_size, 0, &faces[F_BOLD]);
     FT_New_Memory_Face(ft, Nunito_SemiBold_ttf, Nunito_SemiBold_ttf_size, 0, &faces[F_SEMI]);
     T_title = ld(title_logo_png);
+    if (sd) favs_load();
     T_cursor = ld(cursor_png); if (T_cursor) GRRLIB_SetHandle(T_cursor, 24, 30);   /* turn about the fingertip */
     IC[I_SEARCH] = ld(ph_magnifying_glass_png); IC[I_BACK] = ld(ph_arrow_left_png); IC[I_REFRESH] = ld(ph_arrow_clockwise_png); IC[I_DOWN] = ld(ph_download_simple_png);
     IC[I_OK] = ld(ph_check_circle_png); IC[I_TRASH] = ld(ph_trash_png); IC[I_GEAR] = ld(ph_gear_png); IC[I_INFO] = ld(ph_info_png); IC[I_WARN] = ld(ph_warning_circle_png);

@@ -4,7 +4,9 @@ An app store for Wii homebrew. It installs, updates and removes apps from its ow
 
 ## Features
 
-- Categories, search, sorting and a New tab.
+- Categories, search and a New tab. Sort by name, newest, most downloaded or top rated.
+- Favorites, and a queue to install several apps in one go.
+- Shows the free space, and checks it before downloading.
 - Install, update, reinstall and remove.
 - Open an installed app straight from its page.
 - Installs to an SD card or a USB drive.

@@ -1,3 +1,4 @@
+#include <sys/statvfs.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +16,7 @@ static bool sd_ok = false;
 int set_clicks = 1, set_padx = -1, set_pady = -1, set_sort = 0, set_rumble = 1, set_music = 1;
 char list_url[300] = DEFAULT_LIST_URL;
 
-char P_ROOT[64], P_ICONS[64], P_SETTINGS[64], P_LIST_URL[64], P_LIST[64], P_LIST_TMP[64], P_OSC[64], P_ID[64], P_RATINGS[64],
+char P_ROOT[64], P_ICONS[64], P_SETTINGS[64], P_LIST_URL[64], P_LIST[64], P_LIST_TMP[64], P_OSC[64], P_ID[64], P_RATINGS[64], P_FAVS[64],
      P_PKG[64], P_MOD_PKG[64], P_SELF_ZIP[64], P_STAGE[64], P_STAGED_APP[64], P_BOOT[64], P_BOOT_OLD[64];
 char app_drive[8] = "sd:/";
 int has_sd, has_usb;
@@ -63,7 +64,7 @@ static int wants_usb(void)
 static void set_paths(void)
 {
 #define P(var, rest) snprintf(var, sizeof var, "%sapps/depanneur" rest, home)
-    P(P_ROOT, ""); P(P_ICONS, "/cache/icons"); P(P_SETTINGS, "/settings.txt"); P(P_LIST_URL, "/list_url.txt"); P(P_ID, "/id.txt"); P(P_RATINGS, "/ratings.txt");
+    P(P_ROOT, ""); P(P_ICONS, "/cache/icons"); P(P_SETTINGS, "/settings.txt"); P(P_LIST_URL, "/list_url.txt"); P(P_ID, "/id.txt"); P(P_RATINGS, "/ratings.txt"); P(P_FAVS, "/favorites.txt");
     P(P_LIST, "/cache/list.json"); P(P_LIST_TMP, "/cache/list.tmp"); P(P_OSC, "/cache/osc.json");
     P(P_PKG, "/cache/package.zip"); P(P_MOD_PKG, "/cache/mod.bin"); P(P_SELF_ZIP, "/cache/self.zip");
     P(P_STAGE, "/cache/self/"); P(P_STAGED_APP, "/cache/self/apps/depanneur");
@@ -75,6 +76,16 @@ void look_for_drives(void)     /* for a drive that was slow to start or plugged 
 {
     if (!has_sd) has_sd = drive_there("sd:/");
     if (!has_usb) wait_for_usb();
+}
+
+long long drive_free(const char *path)
+{
+    char d[8]; const char *colon = strchr(path, ':');
+    struct statvfs v;
+    if (!colon || colon - path > 4) snprintf(d, sizeof d, "/");
+    else snprintf(d, sizeof d, "%.*s:/", (int)(colon - path), path);
+    if (statvfs(d, &v)) return -1;
+    return (long long)v.f_bfree * (long long)(v.f_frsize ? v.f_frsize : v.f_bsize);
 }
 
 const char *mod_drive(void) { return has_sd ? "sd:/" : "usb:/"; }
@@ -122,7 +133,7 @@ void settings_load(void)
         else if (sscanf(ln, "rumble=%d", &v) == 1) set_rumble = v ? 1 : 0;
         else if (sscanf(ln, "marginx=%d", &v) == 1 && v >= 0 && v <= 15) set_padx = v;
         else if (sscanf(ln, "marginy=%d", &v) == 1 && v >= 0 && v <= 15) set_pady = v;
-        else if (sscanf(ln, "sort=%d", &v) == 1 && (v == 0 || v == 1)) set_sort = v;
+        else if (sscanf(ln, "sort=%d", &v) == 1 && v >= 0 && v <= 3) set_sort = v;
         else if (!strncmp(ln, "drive=usb", 9) && has_usb) strcpy(app_drive, "usb:/");
         else if (!strncmp(ln, "drive=sd", 8) && has_sd) strcpy(app_drive, "sd:/");
     }
