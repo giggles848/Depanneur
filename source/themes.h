@@ -1,7 +1,6 @@
-/* The themes in the Themes tab. Homebrew Channel themes are downloaded from their pages on WiiBrew and checked
-   against the sizes and checksums here. Wii Menu themes are not downloaded: each row looks for its .csm on the card. */
+/* The Homebrew Channel themes in the Themes tab. Each is downloaded from its page on WiiBrew and checked against
+   the size and checksum here. */
 typedef struct { const char *key, *name, *by; const u8 *thumb; const unsigned int *thumb_size; const char *url, *sha; int size; } HbcTheme;
-typedef struct { const char *file, *name, *by; const u8 *thumb; const unsigned int *thumb_size; const u8 *big; const unsigned int *big_size; } WiiTheme;
 static const HbcTheme HBC_THEMES[] = {
     { "classic", "HBC Classic", "drmr", thh_classic_png, &thh_classic_png_size,
       "https://wiibrew.org/w/images/1/1a/HBCtheme_HBC_Classic.zip",
@@ -58,27 +57,4 @@ static const HbcTheme HBC_THEMES[] = {
       "https://wiibrew.org/w/images/3/37/Wii_theme.zip",
       "e91c187699b6662550c0f89920f9659b2f26ed45237fc602dd231b263d952b86", 401721 },
 };
-static const WiiTheme WII_THEMES[] = {
-    { "animal_crossing", "Animal Crossing", "BlueNight", thw_animal_crossing_jpg, &thw_animal_crossing_jpg_size, pvw_animal_crossing_jpg, &pvw_animal_crossing_jpg_size },
-    { "dark_wii_blue", "Dark Wii Blue", "DVBisOK, Wii Theme Team", thw_dark_wii_blue_jpg, &thw_dark_wii_blue_jpg_size, pvw_dark_wii_blue_jpg, &pvw_dark_wii_blue_jpg_size },
-    { "dark_wii_original", "Dark Wii Original", "Slazor", thw_dark_wii_original_jpg, &thw_dark_wii_original_jpg_size, pvw_dark_wii_original_jpg, &pvw_dark_wii_original_jpg_size },
-    { "darkwii_plus", "Dark Wii Plus", "Diddy81 and Burrito", thw_dark_wii_plus_jpg, &thw_dark_wii_plus_jpg_size, pvw_dark_wii_plus_jpg, &pvw_dark_wii_plus_jpg_size },
-    { "dark_wii_red", "Dark Wii Red", "DVBisOK, Wii Theme Team", thw_dark_wii_red_jpg, &thw_dark_wii_red_jpg_size, pvw_dark_wii_red_jpg, &pvw_dark_wii_red_jpg_size },
-    { "discord", "Discord", "BlueNight", thw_discord_jpg, &thw_discord_jpg_size, pvw_discord_jpg, &pvw_discord_jpg_size },
-    { "kirby", "Kirby", "BlueNight", thw_kirby_jpg, &thw_kirby_jpg_size, pvw_kirby_jpg, &pvw_kirby_jpg_size },
-    { "leopard_os", "Leopard OS", "Wii Theme Team", thw_leopard_os_jpg, &thw_leopard_os_jpg_size, pvw_leopard_os_jpg, &pvw_leopard_os_jpg_size },
-    { "mario", "Mario", "jebscc", thw_mario_jpg, &thw_mario_jpg_size, pvw_mario_jpg, &pvw_mario_jpg_size },
-    { "mario_kart", "Mario Kart", "BlueNight", thw_mario_kart_jpg, &thw_mario_kart_jpg_size, pvw_mario_kart_jpg, &pvw_mario_kart_jpg_size },
-    { "matrix", "Matrix", "Wii Theme Team", thw_matrix_jpg, &thw_matrix_jpg_size, pvw_matrix_jpg, &pvw_matrix_jpg_size },
-    { "pinkwii", "Pink Wii", "Unknown", thw_pink_wii_jpg, &thw_pink_wii_jpg_size, pvw_pink_wii_jpg, &pvw_pink_wii_jpg_size },
-    { "pizzatower", "Pizza Tower", "Unknown", thw_pizza_tower_jpg, &thw_pizza_tower_jpg_size, pvw_pizza_tower_jpg, &pvw_pizza_tower_jpg_size },
-    { "white_wii", "White Wii", "Unknown", thw_white_wii_jpg, &thw_white_wii_jpg_size, pvw_white_wii_jpg, &pvw_white_wii_jpg_size },
-    { "wii_sports", "Wii Sports", "BlueNight", thw_wii_sports_jpg, &thw_wii_sports_jpg_size, pvw_wii_sports_jpg, &pvw_wii_sports_jpg_size },
-    { "wii_u", "Wii U", "BlueNight", thw_wii_u_jpg, &thw_wii_u_jpg_size, pvw_wii_u_jpg, &pvw_wii_u_jpg_size },
-    { "windows7", "Windows 7", "pacthesir", thw_windows_7_jpg, &thw_windows_7_jpg_size, pvw_windows_7_jpg, &pvw_windows_7_jpg_size },
-    { "win_xp_os", "Windows XP", "Wii Theme Team", thw_win_xp_os_jpg, &thw_win_xp_os_jpg_size, pvw_win_xp_os_jpg, &pvw_win_xp_os_jpg_size },
-    { "xbox360", "Xbox 360", "Unknown", thw_xbox_360_jpg, &thw_xbox_360_jpg_size, pvw_xbox_360_jpg, &pvw_xbox_360_jpg_size },
-    { "zelda", "Zelda", "Olive", thw_zelda_jpg, &thw_zelda_jpg_size, pvw_zelda_jpg, &pvw_zelda_jpg_size },
-};
 #define N_HBC ((int)(sizeof HBC_THEMES / sizeof HBC_THEMES[0]))
-#define N_WII ((int)(sizeof WII_THEMES / sizeof WII_THEMES[0]))

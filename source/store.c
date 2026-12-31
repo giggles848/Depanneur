@@ -13,7 +13,7 @@
 #include "store.h"
 
 static bool sd_ok = false;
-int set_clicks = 1, set_padx = -1, set_pady = -1, set_sort = 0, set_rumble = 1, set_music = 1, set_wiiwarn = 0;
+int set_clicks = 1, set_padx = -1, set_pady = -1, set_sort = 0, set_rumble = 1, set_music = 1;
 char list_url[300] = DEFAULT_LIST_URL;
 
 char P_ROOT[64], P_ICONS[64], P_SETTINGS[64], P_LIST_URL[64], P_LIST[64], P_LIST_TMP[64], P_OSC[64], P_ID[64], P_RATINGS[64], P_FAVS[64],
@@ -130,7 +130,6 @@ void settings_load(void)
     while (fgets(ln, sizeof ln, f)) {
         if (sscanf(ln, "clicks=%d", &v) == 1) set_clicks = v ? 1 : 0;
         else if (sscanf(ln, "music=%d", &v) == 1) set_music = v ? 1 : 0;
-        else if (sscanf(ln, "wiiwarn=%d", &v) == 1) set_wiiwarn = v ? 1 : 0;
         else if (sscanf(ln, "rumble=%d", &v) == 1) set_rumble = v ? 1 : 0;
         else if (sscanf(ln, "marginx=%d", &v) == 1 && v >= 0 && v <= 15) set_padx = v;
         else if (sscanf(ln, "marginy=%d", &v) == 1 && v >= 0 && v <= 15) set_pady = v;
@@ -145,7 +144,7 @@ void settings_save(void)
 {
     if (!sd_ok) return;
     FILE *f = fopen(P_SETTINGS, "w"); if (!f) return;
-    fprintf(f, "clicks=%d\nmusic=%d\nrumble=%d\nmarginx=%d\nmarginy=%d\nsort=%d\nwiiwarn=%d\ndrive=%s\n", set_clicks, set_music, set_rumble, set_padx < 0 ? 0 : set_padx, set_pady < 0 ? 0 : set_pady, set_sort, set_wiiwarn, app_drive[0] == 'u' ? "usb" : "sd");
+    fprintf(f, "clicks=%d\nmusic=%d\nrumble=%d\nmarginx=%d\nmarginy=%d\nsort=%d\ndrive=%s\n", set_clicks, set_music, set_rumble, set_padx < 0 ? 0 : set_padx, set_pady < 0 ? 0 : set_pady, set_sort, app_drive[0] == 'u' ? "usb" : "sd");
     fclose(f);
 }
 
