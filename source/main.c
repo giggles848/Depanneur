@@ -847,12 +847,14 @@ static void s_confirm(void)
 /* ------------------------------------------------------------------ busy and error */
 static void s_busy(void)
 {
-    card(CX - 220, 100, 440, 270);
+    bool files = job_kind == J_INSTALL || job_kind == J_UPDATEALL || job_kind == J_SELF || job_kind == J_MODGET;
+    float h = files ? 300 : 250, y = 212 - h / 2;
+    card(CX - 220, y, 440, h);
     const char *title = job_kind == J_GAMES ? "Finding games" : job_kind == J_MODLIST ? "Getting mods" : job_kind == J_MODINFO ? "Opening the mod" :
                         job_kind == J_MODGET ? "Installing" : job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL ? "Installing" :
                         job_kind == J_SELF ? "Updating Depanneur" : "Updating your apps";
-    text(F_LOGO, 24, title, CX, 138, C_NAVY, "mm");
-    spinner(CX, 200, C_NAVY, C_WHITE);
+    text(F_LOGO, 24, title, CX, y + 38, C_NAVY, "mm");
+    spinner(CX, y + 102, C_NAVY, C_WHITE);
     char m1[100] = "", m2[80] = ""; float frac = -1;
     if (cancelled) snprintf(m1, sizeof m1, "Stopping...");
     else if (job_kind >= J_GAMES && job_kind <= J_MODINFO) snprintf(m1, sizeof m1, "Asking GameBanana...");
@@ -865,16 +867,16 @@ static void s_busy(void)
         else if (job_phase == 2) { snprintf(m1, sizeof m1, "Checking %s", nm); if (job_total > 0) frac = (float)(job_got / job_total); }
         else { snprintf(m1, sizeof m1, "Unpacking %s", nm); if (job_tf > 0) frac = (float)job_df / job_tf; }
     }
-    char f[100]; fit(f, sizeof f, F_BOLD, 16, m1, 400); text(F_BOLD, 16, f, CX, 252, C_NAVY, "mm");
-    if (m2[0]) text(F_SEMI, 13, m2, CX, 274, C_GREY, "mm");
+    char f[100]; fit(f, sizeof f, F_BOLD, 16, m1, 400); text(F_BOLD, 16, f, CX, y + 156, C_NAVY, "mm");
+    if (m2[0]) text(F_SEMI, 13, m2, CX, y + 178, C_GREY, "mm");
     if (frac >= 0) {
         if (frac > 1) frac = 1;
-        rrect(CX - 160, 292, 320, 12, 0, C_PALE); rrect(CX - 160, 292, fmaxf(12, 320 * frac), 12, 0, C_YELLOW);
+        rrect(CX - 160, y + 196, 320, 12, 0, C_PALE); rrect(CX - 160, y + 196, fmaxf(12, 320 * frac), 12, 0, C_YELLOW);
         char b[60];
         if (job_phase == 3) snprintf(b, sizeof b, "%d of %d files", job_df, job_tf); else snprintf(b, sizeof b, "%.1f of %.1f MB", job_got / 1048576.0, job_total / 1048576.0);
-        text(F_SEMI, 12, b, CX, 318, C_GREY, "mm");
-    } else if (job_phase == 1 && job_got > 0) { char b[40]; snprintf(b, sizeof b, "%.1f MB", job_got / 1048576.0); text(F_SEMI, 12, b, CX, 300, C_GREY, "mm"); }
-    if (!cancelled && (pill(CX - 55, 330, 110, 32, "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) {
+        text(F_SEMI, 12, b, CX, y + 222, C_GREY, "mm");
+    } else if (job_phase == 1 && job_got > 0) { char b[40]; snprintf(b, sizeof b, "%.1f MB", job_got / 1048576.0); text(F_SEMI, 12, b, CX, y + 204, C_GREY, "mm"); }
+    if (!cancelled && (pill(CX - 55, y + h - 58, 110, 32, "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) {
         if (m_want >= 0) { m_want = -1; scr = m_want_kind == J_MODINFO ? S_MLIST : S_MGAMES; return; }
         cancelled = true; net_cancel = 1; }
     hint(job_kind == J_LIST ? "B Cancel" : "B Cancel   Please keep the Wii on");
@@ -1132,9 +1134,9 @@ static void s_title(void)
 static void s_boot(void)
 {
     band(-my - 4, 480 + 2 * my + 8, C_BLUE);
-    spinner(CX, 220, C_NAVY, C_WHITE);
-    text(F_BOLD, 18, job_kind == J_CHECK ? "Checking for updates" : "Checking for new apps", CX, 280, C_NAVY, "mm");
-    if (!cancelled && (pill(CX - 55, 330, 110, 32, "Skip", -1, 0) || (pressed & WPAD_BUTTON_B))) { cancelled = true; net_cancel = 1; }
+    spinner(CX, 182, C_NAVY, C_WHITE);
+    text(F_BOLD, 18, job_kind == J_CHECK ? "Checking for updates" : "Checking for new apps", CX, 242, C_WHITE, "mm");
+    if (!cancelled && (pill(CX - 55, 292, 110, 32, "Skip", -1, 0) || (pressed & WPAD_BUTTON_B))) { cancelled = true; net_cancel = 1; }
 }
 
 int main(int argc, char **argv)
