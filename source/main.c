@@ -692,12 +692,15 @@ static void s_store(void)
     /* Favorites and Queue get a tab only while they have something in them, so the categories keep their room. */
     bool hide[A_CATS] = { 0 }; hide[A_FAVS] = aisle != A_FAVS && !list_count(&favs); hide[A_QUEUE] = aisle != A_QUEUE && !list_count(&queue);
     /* Mods has its own screens. Its tab follows the others and stays in view when the row has to scroll. */
-    static const struct { int size, pad; } fits[] = { { 15, 20 }, { 15, 14 }, { 14, 12 }, { 13, 10 }, { 12, 8 } };
-    float left = LM - 10, right = RM + 10, width[A_CATS + 12], total = 0, mw = 0; int size = 15, pad = 20; bool more = true;
-    for (int f = 0; f < 5 && more; f++) {                        /* narrow screens use tighter tabs so the whole row fits */
-        total = tw(F_BOLD, fits[f].size, "Mods") + fits[f].pad;
-        for (int a = 0; a < na; a++) { char lb[40]; int cnt; if (a < A_CATS && hide[a]) continue; aisle_label(a, lb, sizeof lb, &cnt); total += tw(F_BOLD, fits[f].size, lb) + fits[f].pad; }
-        if (total <= right - left) { more = false; size = fits[f].size; pad = fits[f].pad; }
+    static const struct { int size, pad; } fits[] = { { 15, 20 }, { 15, 16 }, { 14, 14 }, { 13, 12 }, { 12, 12 } };
+    float left = LM - 24, right = RM + 24, width[A_CATS + 12], mw = 0; int size = 15, pad = 20; bool more = true;
+    for (int f = 0; f < 5 && more; f++) {                        /* narrow screens use smaller tabs so the whole row fits */
+        float words = tw(F_BOLD, fits[f].size, "Mods"); int n = 1;
+        for (int a = 0; a < na; a++) { char lb[40]; int cnt; if (a < A_CATS && hide[a]) continue; aisle_label(a, lb, sizeof lb, &cnt); words += tw(F_BOLD, fits[f].size, lb); n++; }
+        if (words + n * fits[f].pad <= right - left) {
+            more = false; size = fits[f].size;
+            pad = (int)((right - left - words) / n); if (pad > 20) pad = 20;   /* share out any spare room */
+        }
     }
     mw = tw(F_BOLD, size, "Mods") + pad;
     if (!more) rail_off = 0;
