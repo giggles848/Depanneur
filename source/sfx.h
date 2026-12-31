@@ -7,5 +7,6 @@ void sfx_enable(bool on);
 void sfx_play(int kind);
 /* Call every frame: true while something is loading or being checked. */
 void sfx_waiting(bool waiting);
+void sfx_downloading(bool downloading);   /* turns the music down while files are coming in */
 void sfx_done(void);                  /* a load or check has ended, well or not */
 #endif

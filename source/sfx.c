@@ -85,4 +85,5 @@ void sfx_waiting(bool waiting)
     else if (was) audio_wait_end();
     was = waiting && on && ready;
 }
+void sfx_downloading(bool downloading) { audio_music_duck(downloading, snd_done.lr); }
 void sfx_done(void) { if (on && ready) audio_play_stereo(snd_done.lr, snd_done.frames); }

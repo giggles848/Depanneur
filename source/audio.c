@@ -21,21 +21,25 @@ int audio_cur_tag(void) { return music_on ? cur_tag : 0; }
    (1.4 seconds), and a longer sound would then start over and never end. */
 typedef struct { const s16 *d; u32 n, step; u64 pos; bool stereo; } SV;
 static SV sv[NSV];
-/* The waiting loop. It plays at full level for 4 seconds, then fades down to 30 percent over the next 20. */
-static const s16 *volatile wait_d; static volatile u32 wait_n, wait_pos, wait_time; static volatile bool wait_stop;
+/* The waiting loop, played at the level it was recorded. */
+static const s16 *volatile wait_d; static volatile u32 wait_n, wait_pos; static volatile bool wait_stop;
+/* While something downloads the music drops to half volume. It stays there until the finished sound has
+   played, then comes back up. Levels are 16.16 fixed point, and a full change takes half a second. */
+#define DUCK_FULL (256 << 16)
+#define DUCK_LOW  (128 << 16)
+#define DUCK_STEP ((DUCK_FULL - DUCK_LOW) / 24000)
+static volatile bool duck_on; static const s16 *volatile duck_hold; static int duck_level = DUCK_FULL;
+void audio_music_duck(bool on, const s16 *finished_sound) { duck_hold = finished_sound; duck_on = on; }
 static int clip16(int v) { return v > 32767 ? 32767 : v < -32768 ? -32768 : v; }
 static void mix_wait(s16 *o, int frames)
 {
     if (!wait_d) return;
-    const u32 full = 4 * 48000, fade = 20 * 48000;
-    int g = wait_time < full ? 256 : wait_time >= full + fade ? 77 : 256 - (int)((u64)(wait_time - full) * 179 / fade);   /* 256 = as recorded */
     for (int f = 0; f < frames; f++) {
-        int gf = wait_stop ? g * (frames - f) / frames : g;            /* ramp to silence, no click */
+        int gf = wait_stop ? 256 * (frames - f) / frames : 256;        /* 256 = as recorded; ramps to silence, no click */
         o[2 * f] = (s16)clip16(o[2 * f] + ((wait_d[2 * wait_pos] * gf) >> 8));
         o[2 * f + 1] = (s16)clip16(o[2 * f + 1] + ((wait_d[2 * wait_pos + 1] * gf) >> 8));
         if (++wait_pos >= wait_n) wait_pos = 0;
     }
-    wait_time += frames;
     if (wait_stop) wait_d = NULL;
 }
 
@@ -45,6 +49,16 @@ static void fill_dma(u8 *out)
     if (music_on && !paused && primed && filled > 0) {
         memcpy(out, bufs[rd], CHUNK); rd = (rd + 1) % NBUF; filled--; played += frames;
         int v = vol * 51; if (v != 255) for (int i = 0; i < samples; i++) o[i] = (s16)((o[i] * v) >> 8);
+        bool low = duck_on;
+        for (int k = 0; k < NSV; k++) if (sv[k].d && sv[k].d == duck_hold) low = true;
+        int goal = low ? DUCK_LOW : DUCK_FULL;
+        if (duck_level != DUCK_FULL || low)
+            for (int f = 0; f < frames; f++) {
+                if (duck_level > goal) { duck_level -= DUCK_STEP; if (duck_level < goal) duck_level = goal; }
+                else if (duck_level < goal) { duck_level += DUCK_STEP; if (duck_level > goal) duck_level = goal; }
+                int g = duck_level >> 16;
+                o[2 * f] = (s16)((o[2 * f] * g) >> 8); o[2 * f + 1] = (s16)((o[2 * f + 1] * g) >> 8);
+            }
     } else {
         memset(out, 0, CHUNK);
         if (music_on && !paused && primed && !finished) audio_gaps++;
@@ -91,7 +105,7 @@ void audio_wait_loop(const s16 *lr, u32 frames)
 {
     if (!hw_up || !frames) return;
     u32 level; _CPU_ISR_Disable(level);
-    if (!wait_d || wait_stop) { wait_n = frames; wait_pos = wait_time = 0; wait_stop = false; wait_d = lr; }
+    if (!wait_d || wait_stop) { wait_n = frames; wait_pos = 0; wait_stop = false; wait_d = lr; }
     _CPU_ISR_Restore(level);
 }
 void audio_wait_end(void) { wait_stop = true; }
