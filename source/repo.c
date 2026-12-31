@@ -82,11 +82,11 @@ int repo_parse(const char *json, size_t len, char *err, size_t errlen)
 {
     json_error_t je;
     json_t *root = json_loadb(json, len, 0, &je);
-    if (!root) { snprintf(err, errlen, "The app list is not valid JSON (line %d)", je.line); return -1; }
+    if (!root) { snprintf(err, errlen, "The app list isn't valid JSON (line %d)", je.line); return -1; }
     json_t *arr = json_object_get(root, "apps");
     if (!json_is_object(root) || !json_is_array(arr)) { json_decref(root); snprintf(err, errlen, "The app list has no \"apps\" array"); return -1; }
     json_t *fm = json_object_get(root, "format");
-    if (!json_is_integer(fm) || json_integer_value(fm) != 1) { json_decref(root); snprintf(err, errlen, "The app list uses a format this version cannot read"); return -1; }
+    if (!json_is_integer(fm) || json_integer_value(fm) != 1) { json_decref(root); snprintf(err, errlen, "The app list uses a format this version can't read"); return -1; }
     free(apps); apps = calloc(MAX_APPS, sizeof(App)); napps = 0; list_skipped = 0;
     if (!apps) { json_decref(root); snprintf(err, errlen, "Out of memory"); return -1; }
     jstr(root, "name", list_title, sizeof list_title); jstr(root, "updated", list_date, sizeof list_date);

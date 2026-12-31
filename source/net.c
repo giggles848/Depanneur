@@ -221,7 +221,7 @@ static int conn_open(Conn *c, const char *host, int port, bool tls, char *err, s
     if (c->fd < 0) { snprintf(err, errlen, "No socket (%d)", (int)c->fd); return -102; }
     struct sockaddr_in sa; memset(&sa, 0, sizeof sa); sa.sin_len = 8; sa.sin_family = AF_INET; sa.sin_port = htons(port);
     memcpy(&sa.sin_addr, he->h_addr_list[0], 4);
-    if (net_connect(c->fd, (struct sockaddr *)&sa, sizeof sa) < 0) { snprintf(err, errlen, "Could not connect to %s", host); net_close(c->fd); c->fd = -1; return -102; }
+    if (net_connect(c->fd, (struct sockaddr *)&sa, sizeof sa) < 0) { snprintf(err, errlen, "Couldn't connect to %s", host); net_close(c->fd); c->fd = -1; return -102; }
     net_entropy_feed(gettime());
     if (!tls) return 0;
     mbedtls_ssl_init(&c->ssl);
@@ -320,7 +320,7 @@ static int http_do_inner(HttpReq *q)
         bool has_body = q->body_path || q->body_len;
         size_t blen = q->body_path ? 0 : q->body_len; FILE *bf = NULL;
         if (q->body_path) {
-            bf = fopen(q->body_path, "rb"); if (!bf) { snprintf(err, errlen, "Cannot read the file to send"); return -401; }
+            bf = fopen(q->body_path, "rb"); if (!bf) { snprintf(err, errlen, "Can't read the file to send"); return -401; }
             fseek(bf, 0, SEEK_END); blen = (size_t)ftell(bf); fseek(bf, 0, SEEK_SET);
         }
         Conn *c = calloc(1, sizeof *c); if (!c) { if (bf) fclose(bf); snprintf(err, errlen, "Out of memory"); return -601; }
@@ -379,10 +379,10 @@ static int http_do_inner(HttpReq *q)
             else snprintf(err, errlen, "Unexpected answer (HTTP %d)", st);
             conn_close(c); free(c); return code;
         }
-        if (q->save_path && ok && clen >= 4294967295LL) { snprintf(err, errlen, "FAT32 cards cannot hold a file this big (4 GB limit)"); conn_close(c); free(c); return -402; }
+        if (q->save_path && ok && clen >= 4294967295LL) { snprintf(err, errlen, "FAT32 cards can't hold a file this big (4 GB limit)"); conn_close(c); free(c); return -402; }
         if (q->save_path == NULL && clen > 0 && (unsigned long long)clen > q->max_bytes) { snprintf(err, errlen, "File is %lld bytes, over the %u byte limit", clen, (unsigned)q->max_bytes); conn_close(c); free(c); return -601; }
         FILE *sf = NULL;
-        if (q->save_path && ok) { sf = fopen(q->save_path, "wb"); if (!sf) { snprintf(err, errlen, "Cannot write to the SD card"); conn_close(c); free(c); return -401; } }
+        if (q->save_path && ok) { sf = fopen(q->save_path, "wb"); if (!sf) { snprintf(err, errlen, "Can't write to the SD card"); conn_close(c); free(c); return -401; } }
         size_t cap = (!sf && clen > 0) ? (size_t)clen + 1 : 65536, len = 0, total = 0; u8 *buf = sf ? malloc(65536) : malloc(cap);
         if (!buf) { snprintf(err, errlen, "Out of memory"); conn_close(c); free(c); if (sf) fclose(sf); return -601; }
         int fail = 0;

@@ -151,14 +151,14 @@ bool inst_commit(InstTx *t, const App *a, char *err, size_t errlen)
     /* the record is written to a temporary name first, then moved into place */
     char rp[160], tp[170]; rec_path(a->id, rp, sizeof rp); snprintf(tp, sizeof tp, "%s.tmp", rp);
     FILE *o = fopen(tp, "w");
-    if (!o) { snprintf(err, errlen, "Cannot save the install record on the drive"); ok = false; }
+    if (!o) { snprintf(err, errlen, "Can't save the install record on the drive"); ok = false; }
     else {
         fprintf(o, "depanneur-install 1\nversion %s\nname %s\n", a->version, a->name);
         for (int i = 0; i < nd.n; i++) fprintf(o, "d %s\n", nd.v[i]);
         for (int i = 0; i < nf.n; i++) fprintf(o, "f %s\n", nf.v[i]);
         ok = fclose(o) == 0;
         if (ok) { remove(rp); ok = rename(tp, rp) == 0; }
-        if (!ok) { remove(tp); snprintf(err, errlen, "Cannot save the install record on the drive"); }
+        if (!ok) { remove(tp); snprintf(err, errlen, "Can't save the install record on the drive"); }
     }
     lines_free(&nf); lines_free(&nd); lines_free(&of); lines_free(&od);
     remove(t->tmp); if (t->old.v) lines_free(&t->old); free(t);

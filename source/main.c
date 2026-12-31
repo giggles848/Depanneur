@@ -378,11 +378,11 @@ static int install_one(const App *a)
     job_phase = 2; job_got = 0; job_total = -1;
     char h[65]; int r = a->osc ? md5_file(PKG, h, &net_cancel, sha_prog) : sha256_file(PKG, h, &net_cancel, sha_prog);
     if (r == -2) { remove(PKG); snprintf(job_err, sizeof job_err, "Stopped"); return -404; }
-    if (r) { remove(PKG); snprintf(job_err, sizeof job_err, "Cannot read the download from the drive"); return -401; }
-    if (strcmp(h, a->osc ? a->md5 : a->sha)) { remove(PKG); snprintf(job_err, sizeof job_err, "The download does not match the checksum in the list, so nothing was installed."); return -701; }
+    if (r) { remove(PKG); snprintf(job_err, sizeof job_err, "Can't read the download from the drive"); return -401; }
+    if (strcmp(h, a->osc ? a->md5 : a->sha)) { remove(PKG); snprintf(job_err, sizeof job_err, "The download doesn't match the checksum in the list, so nothing was installed."); return -701; }
     job_phase = 3; job_df = 0; job_tf = 0;
     InstTx *tx = inst_begin(a);
-    if (!tx) { remove(PKG); snprintf(job_err, sizeof job_err, "Cannot write to the drive"); return -401; }
+    if (!tx) { remove(PKG); snprintf(job_err, sizeof job_err, "Can't write to the drive"); return -401; }
     ZipInfo zi; r = zip_extract(PKG, app_drive, a->osc ? NULL : a->folder, inst_log, tx, unz_prog, &net_cancel, &zi);
     remove(PKG);
     if (r) { inst_abort(tx); snprintf(job_err, sizeof job_err, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }
@@ -443,7 +443,7 @@ static void apply_list(void)
     }
     free(g_body); g_body = NULL; free(g_osc); g_osc = NULL; free(g_stats); g_stats = NULL; list_pending = false;
     icons_reset(); sel = -1;
-    if (n < 0) say(err[0] ? err : "The app list could not be read");
+    if (n < 0) say(err[0] ? err : "The app list couldn't be read");
     else for (int i = 0; i < napps; i++) if (keep[0] && !strcmp(apps[i].id, keep)) sel = i;
     refresh_states(); build_cats(); build_view();
     th_pause = false;
@@ -472,7 +472,7 @@ static void boot_step(void)
     if (job_kind == J_CHECK && !cancelled) { job_start(J_LIST, 0, false); return; }
     if (cancelled) { }                                   /* skipped: carry on with the saved list */
     else if (job_rc == 0 && g_body) apply_list();
-    else { boot_rc = job_rc; list_offline = true; if (napps > 0) say("Could not reach the list. Showing the saved copy."); }
+    else { boot_rc = job_rc; list_offline = true; if (napps > 0) say("Couldn't reach the list. Showing the saved copy."); }
     booting = false; scr = S_TITLE; title_t0 = app_t;
 }
 
@@ -496,7 +496,7 @@ static void job_finish(void)
         if (job_rc == 0 && g_body) {
             if (job_bg) list_pending = true; else { apply_list(); scr = S_STORE; if (napps == 0) say("The app list has no apps in it yet"); }
             list_offline = false;
-        } else if (job_bg || (napps > 0)) { list_offline = true; say("Could not reach the list. Showing the saved copy."); if (!job_bg) scr = S_STORE; }
+        } else if (job_bg || (napps > 0)) { list_offline = true; say("Couldn't reach the list. Showing the saved copy."); if (!job_bg) scr = S_STORE; }
         else show_error(job_rc, J_LIST, 0, S_STORE);
         return;
     }
@@ -507,7 +507,7 @@ static void job_finish(void)
         return;
     }
     if (job_kind == J_RATE) {
-        if (job_rc) say("Could not send your rating");
+        if (job_rc) say("Couldn't send your rating");
         else { stats_remember(rate_app, rate_stars); say("Rating sent"); }
         return;
     }
@@ -723,7 +723,7 @@ static void s_store(void)
     shelf_cols = 1; if (per_page != LIST_ROWS) { per_page = LIST_ROWS; build_view(); }
     if (nview == 0) {
         const char *l1 = napps == 0 ? "No apps" : aisle == A_UPDATES ? "No updates" : aisle == A_INSTALLED ? "Nothing installed" : aisle == A_FAVS ? "No favorites yet" : aisle == A_QUEUE ? "Nothing queued" : "No matches";
-        const char *l2 = napps == 0 ? "The list did not load." : aisle == A_UPDATES ? "Your apps are current." : aisle == A_FAVS ? "Mark one from its page." : aisle == A_QUEUE ? "Add apps from their pages." : "";
+        const char *l2 = napps == 0 ? "The list didn't load." : aisle == A_UPDATES ? "Your apps are up to date." : aisle == A_FAVS ? "You can add one from an app's page." : aisle == A_QUEUE ? "You can add apps from their pages." : "";
         text(F_BOLD, 24, l1, CX, *l2 ? 260 : 276, C_NAVY, "mm"); if (*l2) text(F_SEMI, 15, l2, CX, 292, C_GREY, "mm");
     } else {
         int first = page * per_page; bool shown = false;
@@ -932,26 +932,26 @@ static void s_busy(void)
     if (!cancelled && (pill(CX - 55, y + h - 58, 110, 32, "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) {
         if (m_want >= 0) { m_want = -1; scr = m_want_kind == J_MODINFO ? S_MLIST : S_MGAMES; return; }
         cancelled = true; net_cancel = 1; }
-    hint(job_kind == J_LIST ? "B Cancel" : "B Cancel   Please keep the Wii on");
+    hint(job_kind == J_LIST ? "B Cancel" : "B Cancel   Keep your Wii on");
 }
 static void s_error(void)
 {
     int ic = I_WARN; const char *t = "Something went wrong", *m = job_err[0] ? job_err : ""; int rc = err_code;
     switch (rc) {
-    case -101: ic = I_WIFI; t = "No internet connection"; m = "Your Wii is not connected to the internet. Check Wii Settings."; break;
-    case -102: ic = I_CLOUD; t = "Could not reach the server"; m = "No answer. Check the address and your connection."; break;
+    case -101: ic = I_WIFI; t = "No internet connection"; m = "Your Wii isn't connected to the internet. Check Wii Settings."; break;
+    case -102: ic = I_CLOUD; t = "Couldn't reach the server"; m = "Check your connection and try again."; break;
     case -103: ic = I_HOUR; t = "That took too long"; m = "The server was slow to answer."; break;
     case -104: ic = I_SHIELD; t = "Secure connection failed"; m = "Check the date and time in Wii Settings."; break;
     case -105: ic = I_HOUR; t = "The server is busy"; m = "Wait a minute before trying again."; break;
     case -201: ic = I_CLOUD; t = "Not found"; m = "The file is no longer at that address."; break;
-    case -202: ic = I_LOCK; t = "Access refused"; m = "The server will not give this file out without an account."; break;
-    case -401: ic = I_FOLDER; t = "Drive problem"; m = job_err[0] ? job_err : "The SD card or USB drive could not be read or written. Make sure it is plugged in and not locked."; break;
+    case -202: ic = I_LOCK; t = "Access refused"; m = "You need an account to download this file."; break;
+    case -401: ic = I_FOLDER; t = "Drive problem"; m = job_err[0] ? job_err : "The SD card or USB drive couldn't be read or written. Make sure it is plugged in and not locked."; break;
     case -403: ic = I_FOLDER; t = "Not enough space"; break;
-    case -402: ic = I_FOLDER; t = "Too big for this drive"; m = "A drive formatted as FAT32 cannot hold a file of 4 GB or more."; break;
+    case -402: ic = I_FOLDER; t = "Too big for this drive"; m = "A drive formatted as FAT32 can't hold a file of 4 GB or more."; break;
     case -404: ic = I_DOWN; t = "Transfer stopped"; m = "The connection dropped before the download finished."; break;
-    case -601: ic = I_WARN; t = "Out of memory"; m = "This is too big for the Wii to handle."; break;
-    case -701: ic = I_SHIELD; t = "Download did not match"; break;
-    case -702: ic = I_FOLDER; t = "Could not unpack it"; break;
+    case -601: ic = I_WARN; t = "Out of memory"; m = "This is too big for the Wii."; break;
+    case -701: ic = I_SHIELD; t = "Download didn't match"; break;
+    case -702: ic = I_FOLDER; t = "Couldn't unpack it"; break;
     default: break;
     }
     card(CX - 240, 90, 480, 290);

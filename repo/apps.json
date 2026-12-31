@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "giggles apps",
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "apps": [
     {
       "id": "archiive",
@@ -15,7 +15,7 @@
       "category": "Media",
       "date": "2026-12-31",
       "short": "Browse Internet Archive on your Wii!",
-      "long": "Browse the Internet Archive on your Wii. Look through music, old radio shows, films, photos and books, or search for anything. Songs and videos play on the Wii, books open page by page, and you can save files to your SD card. Not affiliated with Internet Archive.",
+      "long": "Browse the Internet Archive on your Wii. Music, radio shows, films, photos and books, saved to your SD card if you like. Not affiliated with Internet Archive.",
       "source": "https://github.com/giggles848/Archiive",
       "icon": "https://raw.githubusercontent.com/giggles848/Archiive/main/app/icon.png",
       "needs": [
@@ -37,7 +37,7 @@
       "version": "0.2",
       "category": "Games",
       "date": "2026-12-31",
-      "short": "Run by player_03, on your Wii!",
+      "short": "Run by player_03, on Wii",
       "long": "A Wii port of the Flash game Run by player_03. Hold the Wii Remote sideways. The D-pad moves and 2 jumps.",
       "source": "https://github.com/giggles848/RunWii",
       "icon": "https://raw.githubusercontent.com/giggles848/RunWii/main/icon.png",
@@ -60,7 +60,7 @@
       "category": "Media",
       "date": "2026-12-31",
       "short": "Internet radio on your Wii!",
-      "long": "Listen to internet radio on your Wii, using stations from Radio Browser. Browse by genre or country, search and save favorites. Not made by the Radio Browser project.",
+      "long": "Internet radio for the Wii, using stations from Radio Browser. Not made by the Radio Browser project.",
       "source": "https://github.com/giggles848/RadioBrowser4Wii",
       "icon": "https://raw.githubusercontent.com/giggles848/RadioBrowser4Wii/main/app/icon.png",
       "needs": [
@@ -83,7 +83,7 @@
       "category": "Music",
       "date": "2026-11-11",
       "short": "Generative music and ASCII visuals",
-      "long": "Press Start and get a new tracker song made from a seed, with a light show drawn in text that moves to the beat. Ten genres, a hundred scenes and sixty color palettes.",
+      "long": "Press start and ASCII Odyssey makes you a brand new voyage: a tracker song composed from a seed, with a light show drawn only in text that dances to the beat. Ten genres, a hundred scenes, and dozens of color palettes.",
       "source": "https://github.com/cmyksoda/ASCII-Odyssey",
       "icon": "https://raw.githubusercontent.com/cmyksoda/ASCII-Odyssey/main/hbc/icon.png",
       "needs": [
@@ -104,8 +104,8 @@
       "version": "1.1.0",
       "category": "Games",
       "date": "2026-11-02",
-      "short": "Bird & Beans / Pyoro on your Wii",
-      "long": "A Wii port of Bird & Beans (Pyoro) with both games. You need your own USA DSiWare ROM. Put it beside boot.dol.",
+      "short": "Bird & Beans / Pyoro for Wii!",
+      "long": "Native port of the DSiWare release, Bird & Beans / Pyoro. Playable with Wii Remote, Nunchuk, Classic Controller and GameCube Controller. Put your supported USA .nds ROM beside boot.dol.",
       "source": "https://github.com/cmyksoda/Bird-and-Beans-GX",
       "icon": "https://raw.githubusercontent.com/cmyksoda/Bird-and-Beans-GX/main/assets/icon.png",
       "needs": [
@@ -126,8 +126,8 @@
       "version": "1.1.0",
       "category": "Games",
       "date": "2026-11-02",
-      "short": "Paper Airplane Chase on your Wii",
-      "long": "A Wii port of Paper Airplane Chase with Endless, Time Attack and two player Race. You need your own USA DSiWare ROM. Put it beside boot.dol.",
+      "short": "Paper Airplane Chase for Wii!",
+      "long": "Native port of the DSiWare release, Paper Airplane Chase. Playable with Wii Remote, Nunchuk, Classic Controller and GameCube Controller. Put your supported USA .nds ROM beside boot.dol.",
       "source": "https://github.com/cmyksoda/Paper-Airplane-Chase-GX",
       "icon": "https://raw.githubusercontent.com/cmyksoda/Paper-Airplane-Chase-GX/main/assets/icon.png",
       "needs": [
@@ -148,8 +148,8 @@
       "version": "2.1.0",
       "category": "Emulators",
       "date": "2026-12-12",
-      "short": "Virtual Boy emulator, in color",
-      "long": "A Virtual Boy emulator for Wii that adds color. No games included. Put your own in vbcgx/roms.",
+      "short": "Virtual Boy emulator, in color!",
+      "long": "VBoy Color GX is a port of VBoy Color to the Wii, using Tantric's GX frontend. Optimized for steady performance during gameplay. Includes many different color options.",
       "source": "https://github.com/cmyksoda/vbcgx",
       "icon": "https://raw.githubusercontent.com/cmyksoda/vbcgx/main/hbc/icon.png",
       "needs": [
@@ -170,8 +170,8 @@
       "version": "1.0.0-beta",
       "category": "Utilities",
       "date": "2026-10-21",
-      "short": "Use a USB camera on your Wii",
-      "long": "Take photos and record video with a USB camera. Not every camera works.",
+      "short": "USB Camera Application",
+      "long": "Take photos and record video with a USB camera. It can record sound, too.",
       "source": "https://github.com/cmyksoda/WiiCam",
       "icon": "https://raw.githubusercontent.com/cmyksoda/WiiCam/main/dist/apps/wiicam/icon.png",
       "needs": [
@@ -194,7 +194,7 @@
       "category": "Utilities",
       "date": "2026-11-04",
       "short": "Make invisible forwarder channels",
-      "long": "Makes a WAD for a channel that looks like an empty slot and opens a homebrew app. Installing the WAD writes to NAND, so have BootMii or Priiloader set up first.",
+      "long": "Pick a homebrew app and get a WAD for a channel that looks like an unused slot on the Wii Menu and opens that app. The WAD is saved to sd:/wad; install it with a WAD manager such as YAWMM ModMii Edition.",
       "source": "https://github.com/cmyksoda/Empty-Slot-Creator",
       "icon": "https://raw.githubusercontent.com/cmyksoda/Empty-Slot-Creator/main/creator/icon.png",
       "needs": [
@@ -216,7 +216,7 @@
       "category": "Utilities",
       "date": "2026-11-05",
       "short": "All your Miis, in 3D",
-      "long": "Shows every Mii on your Wii in 3D, with faces and bodies read from the system.",
+      "long": "Demo for MiiKit, the Mii library that started as sdk/mii in hbc-reborn. Displays the Miis that exist on your Wii and information about them. Their faces and bodies are read straight from your system.",
       "source": "https://github.com/cmyksoda/MiiKit-Demo",
       "icon": "https://raw.githubusercontent.com/cmyksoda/MiiKit-Demo/main/hbc/icon.png",
       "needs": [
@@ -237,8 +237,8 @@
       "version": "0.3.0",
       "category": "Utilities",
       "date": "2026-12-21",
-      "short": "Documents, spreadsheets and slides",
-      "long": "Open and edit documents, spreadsheets and presentations on your Wii. Works with the pointer, a USB keyboard or the on-screen keyboard.",
+      "short": "Word, Excel and PowerPoint-style office suite",
+      "long": "Word, Excel and PowerPoint-style apps in one: documents (.docx), spreadsheets (.xlsx/.csv) and presentations (.pptx). Pointer, USB keyboard and on-screen keyboard input.",
       "source": "https://github.com/quatric/WiiOffice",
       "icon": "https://raw.githubusercontent.com/quatric/WiiOffice/main/meta/icon.png",
       "needs": [
@@ -259,8 +259,8 @@
       "version": "0.6.1",
       "category": "Games",
       "date": "2026-12-26",
-      "short": "Let a baby mash every button",
-      "long": "Shapes, letters and numbers pop up with giggles and spoken names whenever a button or key is pressed. Hold HOME for two seconds to quit.",
+      "short": "Let your baby smash buttons safely",
+      "long": "A Wii port of Scott Hanselman's BabySmash. Mash any button, key or mouse button and colorful shapes, letters and numbers pop up with giggles and spoken names. Quit by holding HOME for 2 seconds.",
       "source": "https://github.com/quatric/babysmash",
       "icon": "https://raw.githubusercontent.com/quatric/babysmash/main/icon.png",
       "needs": [
@@ -282,8 +282,8 @@
       "version": "0.4.0",
       "category": "Games",
       "date": "2026-12-24",
-      "short": "Draw, stamp and make noise",
-      "long": "A Wii port of the Kid Pix drawing program, based on jskidpix. Drawings are saved as PNG files on your SD card.",
+      "short": "Kid Pix for Wii",
+      "long": "A C / GRRLIB port of the jskidpix Kid Pix recreation. Drawings are saved as PNG to /apps/kidpix/saves.",
       "source": "https://github.com/quatric/kidpix",
       "icon": "https://raw.githubusercontent.com/quatric/kidpix/main/icon.png",
       "needs": [
@@ -304,8 +304,8 @@
       "version": "1.2.5",
       "category": "Games",
       "date": "2026-12-24",
-      "short": "A fidget spinner for your TV",
-      "long": "Flick it with A, or hold B to grab it and spin it by hand. It keeps your top speed, longest spin and total spins.",
+      "short": "A fidget spinner for your Wii.",
+      "long": "Spin a fidget spinner on your TV. Press A to flick it, point at it and hold B to grab and spin it by hand.",
       "source": "https://github.com/quatric/FidgetWii",
       "icon": "https://raw.githubusercontent.com/quatric/FidgetWii/main/apps/FidgetWii/icon.png",
       "needs": [
@@ -326,8 +326,8 @@
       "version": "2.5.0",
       "category": "Games",
       "date": "2026-12-24",
-      "short": "Combine elements to make new ones",
-      "long": "Start with water, fire, earth and air, then drag one element onto another to discover all 720.",
+      "short": "Combine elements, discover the world",
+      "long": "Start with water, fire, earth and air. Point with the Wii Remote, drag one element onto another and see what you create. All 720 elements and recipes of Little Alchemy 2 to discover.",
       "source": "https://github.com/quatric/LittleAlchemy2",
       "icon": "https://raw.githubusercontent.com/quatric/LittleAlchemy2/main/apps/LittleAlchemy2/icon.png",
       "needs": [
@@ -348,8 +348,8 @@
       "version": "1.1",
       "category": "Games",
       "date": "2026-10-18",
-      "short": "Pangea's 1995 action game",
-      "long": "A Wii port of Mighty Mike, Iliyas Jorio's remake of the Pangea Software game Power Pete.",
+      "short": "Wii port of Mighty Mike (Pangea Software / jorio)",
+      "long": "Unofficial Wii homebrew port of Mighty Mike, Iliyas Jorio's modern reimplementation of the 1995 Pangea Software game \"Mutant Mike.\"",
       "source": "https://github.com/quatric/mightymike-wii",
       "icon": "https://raw.githubusercontent.com/quatric/mightymike-wii/master/packaging/wii/icon.png",
       "needs": [
@@ -370,8 +370,8 @@
       "version": "1.3.0",
       "category": "Games",
       "date": "2026-10-18",
-      "short": "A typing shooter",
-      "long": "Type the falling words to shoot them down. A USB keyboard works best.",
+      "short": "ZType typing shooter for Wii",
+      "long": "A Wii port of ZType with USB keyboard support. Type falling words to shoot them down with plasma cannons and EMP shockwaves.",
       "source": "https://github.com/quatric/ZType",
       "icon": "https://raw.githubusercontent.com/quatric/ZType/main/apps/typeshot/icon.png",
       "needs": [
@@ -391,8 +391,8 @@
       "version": "1.0.2",
       "category": "Games",
       "date": "2026-10-27",
-      "short": "Every Vertrix game and the soundtrack",
-      "long": "Vertrix, Vertrix 2 and Vertrix 3 in one menu, with a music player. This is a large download.",
+      "short": "Every Vertrix game, and the soundtrack",
+      "long": "Vertrix (1997), Vertrix 2 v1.2 (2001), Vertrix 2 v2.0 (2003) and Vertrix 3 (2009), recompiled from the original games, in one menu, with a music player for the soundtrack. Each game needs its original files in its folder.",
       "source": "https://github.com/quatric/Vertrix2",
       "icon": "https://raw.githubusercontent.com/quatric/Vertrix2/main/wii-game/icon.png",
       "needs": [
@@ -416,7 +416,7 @@
       "category": "Emulators",
       "date": "2026-12-26",
       "short": "Classic Macintosh emulator",
-      "long": "Runs a Macintosh 128K, Plus, SE, Classic or II full screen. You supply your own Mac ROMs and disk images.",
+      "long": "Mini vMac emulating a Macintosh 128K, 512Ke, Plus, SE, Classic, II or IIx, filling the whole TV screen. Pick the Mac when the app starts. Put the ROMs in sd:/apps/MinivMacWii/ along with your disk images.",
       "source": "https://github.com/quatric/minivmac-wii",
       "icon": "https://raw.githubusercontent.com/quatric/minivmac-wii/master/wii/icon.png",
       "needs": [
@@ -437,8 +437,8 @@
       "version": "2.289.0",
       "category": "Emulators",
       "date": "2026-11-19",
-      "short": "MAME 0.289 arcade emulator",
-      "long": "Installs several Homebrew Channel entries, split by arcade system. Put your own ROM sets in mame4wii/roms.",
+      "short": "MAME for the Nintendo Wii",
+      "long": "MAME for the Nintendo Wii, now based on MAME 0.289. Put your ROM sets (.zip or .7z, MAME 0.289 sets) in mame4wii/roms. Drivers are split into groups and each group is its own Homebrew Channel entry.",
       "source": "https://github.com/quatric/MAME4Wii",
       "icon": "https://raw.githubusercontent.com/quatric/MAME4Wii/main/overlay/src/osd/wii/hbc/icon.png",
       "needs": [
@@ -460,8 +460,8 @@
       "version": "0.26.2",
       "category": "Utilities",
       "date": "2026-12-29",
-      "short": "Text mode file manager",
-      "long": "Browse and copy files on the SD card, USB drives, the NAND and discs. Changing the NAND can permanently brick your Wii.",
+      "short": "GodMode9-style file manager",
+      "long": "A text-mode, GodMode9-style file manager for the Wii and the Wii U's vWii. WARNING: modifying the NAND can permanently brick your console.",
       "source": "https://github.com/quatric/GodModeWii",
       "icon": "https://raw.githubusercontent.com/quatric/GodModeWii/main/apps/GodModeWii/icon.png",
       "needs": [
@@ -483,7 +483,7 @@
       "category": "Utilities",
       "date": "2026-12-21",
       "short": "Animal Crossing save editor",
-      "long": "Edit Animal Crossing: City Folk and GameCube Animal Crossing saves. Back up your save first.",
+      "long": "Edits Animal Crossing: City Folk and GameCube Animal Crossing saves: players, villagers, town, patterns, islands, DLC.",
       "source": "https://github.com/quatric/actoolkit-wii",
       "icon": "https://raw.githubusercontent.com/quatric/actoolkit-wii/main/hbc/icon.png",
       "needs": [
@@ -505,7 +505,7 @@
       "category": "Utilities",
       "date": "2026-10-18",
       "short": "Experimental web browser",
-      "long": "An experimental Wii port of the NetSurf web browser.",
+      "long": "Experimental Wii port of the NetSurf web browser.",
       "source": "https://github.com/quatric/netsurf-wii",
       "icon": "https://raw.githubusercontent.com/quatric/netsurf-wii/master/wii/icon.png",
       "needs": [
@@ -527,8 +527,8 @@
       "version": "1.2.1",
       "category": "Utilities",
       "date": "2026-11-22",
-      "short": "Switch DNS on your Wi-Fi connections",
-      "long": "Save named DNS profiles and apply them to the Wii's connections. It changes the network settings stored on the Wii.",
+      "short": "Switch DNS on existing Wi-Fi connections",
+      "long": "Saves named primary-DNS profiles on the SD card and applies them directly to the console's configured connections, without touching SSIDs, passwords, or other settings.",
       "source": "https://github.com/quatric/Wii-DNS-Switcher",
       "icon": "https://raw.githubusercontent.com/quatric/Wii-DNS-Switcher/main/meta/icon.png",
       "needs": [
@@ -549,8 +549,8 @@
       "version": "1.3.1",
       "category": "Media",
       "date": "2026-12-21",
-      "short": "Play Mobiclip, THP and Flipnote videos",
-      "long": "Plays Wii Mobiclip files, THP videos and Flipnote animations from your SD card.",
+      "short": "Play Mobiclip, THP, and Flipnote videos",
+      "long": "A Wii homebrew app that plays Wii Mobiclip files directly on hardware. No transcoding is used, every video is decoded on the Wii.",
       "source": "https://github.com/quatric/wii-mobiclip-player",
       "icon": "https://raw.githubusercontent.com/quatric/wii-mobiclip-player/main/icon.png",
       "needs": [
@@ -571,8 +571,8 @@
       "version": "0.2",
       "category": "Media",
       "date": "2026-10-21",
-      "short": "Record from a Wii Speak or USB mic",
-      "long": "Records WAV files to your SD card. A USB microphone works on its own. The Wii Speak needs its firmware file, which is not included.",
+      "short": "Record the Wii Speak or a USB mic to WAV",
+      "long": "Records audio from a Wii Speak or a USB microphone to 16-bit mono WAV files in sd:/wiispeak. The Wii Speak requires pmic_firm.bin alongside this app.",
       "source": "https://github.com/quatric/RecordMii",
       "needs": [
         "Wii Remote",
@@ -592,8 +592,8 @@
       "version": "0.2.0",
       "category": "Games",
       "date": "2026-12-26",
-      "short": "The rhythm game, on your Wii",
-      "long": "A Wii port of Friday Night Funkin' with story mode and freeplay. This is a large download.",
+      "short": "Friday Night Funkin' for the Wii",
+      "long": "A Wii port of Friday Night Funkin'. Story mode, freeplay and options, with Wii Remote, Classic Controller, GameCube controller and USB keyboard support.",
       "source": "https://github.com/quatric/FNFWii",
       "needs": [
         "Wii Remote",
@@ -615,8 +615,8 @@
       "version": "1.6.0",
       "category": "Utilities",
       "date": "2026-12-22",
-      "short": "PictoChat on your Wii",
-      "long": "A Wii client for PictoChat Online by ayunami2000. Write and draw in chat rooms. Public rooms are public and logged.",
+      "short": "Chat on PictoChat Online from your Wii.",
+      "long": "A Wii client for PictoChat Online by ayunami2000: join the chat rooms, write with the DS keyboards and draw with the Wii Remote pointer. Public rooms are public and logged.",
       "source": "https://github.com/quatric/PictoChat-Client",
       "needs": [
         "Wii Remote",
@@ -639,7 +639,7 @@
       "category": "Games",
       "date": "2026-11-10",
       "short": "Maze game with a level editor",
-      "long": "A Wii port of McSebi Software's Pac the Man X, with its level editor. One or two players.",
+      "long": "A port of the freeware Mac game Pac the Man X 1.5.1a by McSebi Software, with its level editor. Clear each maze of dots while the ghosts hunt you.",
       "source": "https://github.com/quatric/PactheManX",
       "needs": [
         "Wii Remote",
@@ -660,8 +660,8 @@
       "version": "1.2.0",
       "category": "Utilities",
       "date": "2026-12-21",
-      "short": "Get your DS online through your Wii",
-      "long": "Turns your Wii into a Wi-Fi network a Nintendo DS can join, sharing the Wii's wired internet. You need the Wii LAN Adapter. The network has no password, so close the app when you are done.",
+      "short": "Get your Nintendo DS online through your Wii",
+      "long": "Turns the Wii into a Wi-Fi network your Nintendo DS can join, sharing the Wii's wired Internet connection (Wii LAN Adapter needed). Set up the DS by hand: SSID DS-Online, no WEP key.",
       "source": "https://github.com/quatric/DS-WiFi-Assistant",
       "icon": "https://raw.githubusercontent.com/quatric/DS-WiFi-Assistant/main/wii/icon.png",
       "needs": [

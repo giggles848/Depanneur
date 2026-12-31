@@ -203,7 +203,7 @@ static void mods_job_done(void)
     int back = job_kind == J_GAMES ? S_MGAMES : job_kind == J_MODLIST ? (m_n ? S_MLIST : S_MGAMES) : job_kind == J_MODINFO ? m_back : S_MOD;
     if ((cancelled && !(job_kind == J_MODGET && job_rc == 0)) || (job_rc == -404 && !strcmp(job_err, "Stopped"))) { scr = back; say("Stopped"); return; }
     if (job_rc) {
-        if (job_kind == J_MODINFO) { snprintf(m_why, sizeof m_why, "GameBanana could not be reached."); scr = S_MOD; return; }   /* the mod can still be removed */
+        if (job_kind == J_MODINFO) { snprintf(m_why, sizeof m_why, "GameBanana couldn't be reached."); scr = S_MOD; return; }   /* the mod can still be removed */
         show_error(job_rc, job_kind, 0, back); return;
     }
     if (job_kind == J_GAMES) { m_found = true; g_page = 0; scr = S_MGAMES; }

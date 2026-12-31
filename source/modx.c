@@ -131,21 +131,21 @@ int modx_extract(const char *archive, const char *root, modx_keep_fn keep, zip_l
 
     /* first pass: find the pack inside the archive and check every name before anything is written */
     struct archive *a = open_it(archive, src);
-    if (!a) { fail(info, "This is not a zip, 7z or rar file", NULL); goto done; }
+    if (!a) { fail(info, "This isn't a zip, 7z or rar file", NULL); goto done; }
     struct archive_entry *e; int r;
     while ((r = archive_read_next_header(a, &e)) == ARCHIVE_OK || r == ARCHIVE_WARN) {
         const char *n = entry_name(e); count++;
         if (cancel && *cancel) { close_it(a, src); fail(info, "Stopped", NULL); goto done; }
-        if (!n) { close_it(a, src); fail(info, "A file name in this pack cannot be read", NULL); goto done; }
+        if (!n) { close_it(a, src); fail(info, "A file name in this pack can't be read", NULL); goto done; }
         if (archive_entry_filetype(e) != AE_IFDIR) modx_find_root(n, prefix, sizeof prefix, &depth);
         if (archive_entry_is_encrypted(e)) { close_it(a, src); fail(info, "This pack needs a password", NULL); goto done; }
     }
-    if (r != ARCHIVE_EOF) { fail(info, "The pack is damaged or uses something Depanneur cannot read", archive_error_string(a)); close_it(a, src); goto done; }
+    if (r != ARCHIVE_EOF) { fail(info, "The pack is damaged or uses something Depanneur can't read", archive_error_string(a)); close_it(a, src); goto done; }
     close_it(a, src);
     if (depth < 0) { fail(info, "There is no Riivolution XML in this pack", NULL); goto done; }
 
     a = open_it(archive, src);
-    if (!a) { fail(info, "Cannot read the download from the SD card", NULL); goto done; }
+    if (!a) { fail(info, "Can't read the download from the SD card", NULL); goto done; }
     while ((r = archive_read_next_header(a, &e)) == ARCHIVE_OK || r == ARCHIVE_WARN) {
         const char *n = entry_name(e); done_n++;
         if (cancel && *cancel) { fail(info, "Stopped", NULL); goto close; }
@@ -155,22 +155,22 @@ int modx_extract(const char *archive, const char *root, modx_keep_fn keep, zip_l
         if (t < 0) { fail(info, "Refused: unsafe file name", n); goto close; }
         if (!t) continue;
         if (info->files >= MAX_FILES) { fail(info, "This pack has too many files", NULL); goto close; }
-        if (make_dirs(root, rel, log, ctx)) { fail(info, "Cannot create a folder on the SD card", NULL); goto close; }
+        if (make_dirs(root, rel, log, ctx)) { fail(info, "Can't create a folder on the SD card", NULL); goto close; }
         snprintf(path, sizeof path, "%s%s", root, rel);
         int theirs = keep ? keep(ctx, rel) : 0;
         FILE *o = fopen(path, "wb");
-        if (!o) { fail(info, "Cannot write to the SD card", rel); goto close; }
+        if (!o) { fail(info, "Can't write to the SD card", rel); goto close; }
         if (!theirs && log) log(ctx, 'f', rel);                 /* listed first, so a failed install can take it back */
         for (;;) {
             la_ssize_t got = archive_read_data(a, buf, BUF);
             if (got == 0) break;
-            if (got < 0) { if (archive_errno(a) == ENOMEM) fail(info, "This pack needs more memory than the Wii has", NULL); else fail(info, "Could not unpack", archive_error_string(a)); fclose(o); remove(path); goto close; }
+            if (got < 0) { if (archive_errno(a) == ENOMEM) fail(info, "This pack needs more memory than the Wii has", NULL); else fail(info, "Couldn't unpack", archive_error_string(a)); fclose(o); remove(path); goto close; }
             info->bytes += got;
             if (info->bytes > MAX_TOTAL) { fail(info, "The pack is bigger than Depanneur will unpack", NULL); fclose(o); remove(path); goto close; }
-            if (fwrite(buf, 1, (size_t)got, o) != (size_t)got) { fail(info, "The SD card is full or cannot be written", NULL); fclose(o); remove(path); goto close; }
+            if (fwrite(buf, 1, (size_t)got, o) != (size_t)got) { fail(info, "The SD card is full or can't be written", NULL); fclose(o); remove(path); goto close; }
             if (cancel && *cancel) { fail(info, "Stopped", NULL); fclose(o); remove(path); goto close; }
         }
-        if (fclose(o)) { fail(info, "The SD card is full or cannot be written", NULL); remove(path); goto close; }
+        if (fclose(o)) { fail(info, "The SD card is full or can't be written", NULL); remove(path); goto close; }
         info->files++;
         if (prog) prog(done_n, count);
     }

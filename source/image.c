@@ -23,7 +23,7 @@ bool img_load(const unsigned char *d, size_t len, int maxdim, Img *out, char *er
     if (len > 3 && d[0] == 0xFF && d[1] == 0xD8) {
         struct jpeg_decompress_struct ci; JErr je; ci.err = jpeg_std_error(&je.pub); je.pub.error_exit = jerr_exit; je.pub.emit_message = jerr_msg;
         GRRLIB_texImg *tex = NULL; int w = 0, h = 0; JSAMPARRAY row = NULL;
-        if (setjmp(je.jb)) { jpeg_destroy_decompress(&ci); if (tex) GRRLIB_FreeTexture(tex); snprintf(err, errlen, "This picture could not be decoded"); return false; }
+        if (setjmp(je.jb)) { jpeg_destroy_decompress(&ci); if (tex) GRRLIB_FreeTexture(tex); snprintf(err, errlen, "Couldn't open this picture"); return false; }
         jpeg_create_decompress(&ci); jpeg_mem_src(&ci, d, (unsigned long)len); jpeg_read_header(&ci, TRUE);
         int denom = 1; while (denom < 8 && (int)(ci.image_width > ci.image_height ? ci.image_width : ci.image_height) / denom > maxdim) denom *= 2;
         ci.scale_num = 1; ci.scale_denom = denom; ci.out_color_space = JCS_RGB; ci.dct_method = JDCT_IFAST; ci.do_fancy_upsampling = FALSE;
@@ -38,8 +38,8 @@ bool img_load(const unsigned char *d, size_t len, int maxdim, Img *out, char *er
     if (len > 24 && !memcmp(d, "\x89PNG\r\n\x1a\n", 8)) {
         unsigned pw = (d[16] << 24) | (d[17] << 16) | (d[18] << 8) | d[19], ph = (d[20] << 24) | (d[21] << 16) | (d[22] << 8) | d[23];
         if (pw > 1600 || ph > 1600 || pw * ph > 1200000u) { snprintf(err, errlen, "This PNG is too large for the Wii (%ux%u)", pw, ph); return false; }
-        GRRLIB_texImg *t = GRRLIB_LoadTexturePNG(d); if (!t) { snprintf(err, errlen, "This picture could not be decoded"); return false; }
+        GRRLIB_texImg *t = GRRLIB_LoadTexturePNG(d); if (!t) { snprintf(err, errlen, "Couldn't open this picture"); return false; }
         out->tex = t; out->w = (int)pw; out->h = (int)ph; return true;
     }
-    snprintf(err, errlen, "This picture format is not supported yet"); return false;
+    snprintf(err, errlen, "This picture format isn't supported yet"); return false;
 }

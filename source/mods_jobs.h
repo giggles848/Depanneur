@@ -24,7 +24,7 @@ static int mods_list_job(void)
         if (rc) return rc;
         int k = gb_parse_list(body, len, m_list, m_n, MOD_MAX, &m_more);
         free(body);
-        if (k < 0) { snprintf(job_err, sizeof job_err, "GameBanana's answer could not be read"); return -201; }
+        if (k < 0) { snprintf(job_err, sizeof job_err, "GameBanana's answer couldn't be read"); return -201; }
         m_n += k; m_next_page++;
     }
     return 0;
@@ -64,8 +64,8 @@ static int mods_info_job(void)
     }
     if (!m_have_file) snprintf(m_why, sizeof m_why, "%s",
         big ? "This mod is over 2 GB, which is too big to install from here." :
-        unread ? "GameBanana did not answer. Go back and open the mod again." :
-        n > 0 ? "This mod is not packed for Riivolution, so it cannot be installed from here." : "This mod has no file that can be installed from here.");
+        unread ? "GameBanana didn't answer. Go back and open the mod again." :
+        n > 0 ? "This mod isn't packed for Riivolution, so it can't be installed from here." : "This mod has no file that can be installed from here.");
     gb_url_about(url, sizeof url, m_cur.id);
     if (!net_cancel && mod_get(url, 256 * 1024, &body, &len) == 0) { gb_parse_about(body, len, m_about, sizeof m_about); free(body); }
     job_err[0] = 0;
@@ -92,12 +92,12 @@ static int mods_install_job(void)
     job_phase = 2; job_got = 0; job_total = -1;
     char h[65]; int r = md5_file(MOD_PKG, h, &net_cancel, sha_prog);
     if (r == -2) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Stopped"); return -404; }
-    if (r) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Cannot read the download from the drive"); return -401; }
-    if (strcmp(h, m_file.md5)) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "The download does not match GameBanana's checksum, so nothing was installed."); return -701; }
+    if (r) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Can't read the download from the drive"); return -401; }
+    if (strcmp(h, m_file.md5)) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "The download doesn't match GameBanana's checksum, so nothing was installed."); return -701; }
     job_phase = 3; job_df = 0; job_tf = 0;
     static App a; mod_app(&a);
     InstTx *tx = inst_begin(&a);
-    if (!tx) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Cannot write to the drive"); return -401; }
+    if (!tx) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Can't write to the drive"); return -401; }
     ZipInfo zi; r = modx_extract(MOD_PKG, mod_drive(), inst_foreign, inst_log, tx, unz_prog, &net_cancel, &zi);
     remove(MOD_PKG);
     if (r) { inst_undo(tx); snprintf(job_err, sizeof job_err, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }

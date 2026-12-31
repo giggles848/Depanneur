@@ -94,13 +94,13 @@ int selfupdate_install(const Release *r, volatile int *phase, net_progress_fn dl
     *phase = 2;
     char h[65]; int s = sha256_file(P_SELF_ZIP, h, &net_cancel, sha);
     if (s == -2) { remove(P_SELF_ZIP); snprintf(err, errlen, "Stopped"); return -404; }
-    if (s) { remove(P_SELF_ZIP); snprintf(err, errlen, "Cannot read the download from the drive"); return -401; }
-    if (strcasecmp(h, r->sha)) { remove(P_SELF_ZIP); snprintf(err, errlen, "The download does not match the checksum on GitHub, so nothing was changed."); return -701; }
+    if (s) { remove(P_SELF_ZIP); snprintf(err, errlen, "Can't read the download from the drive"); return -401; }
+    if (strcasecmp(h, r->sha)) { remove(P_SELF_ZIP); snprintf(err, errlen, "The download doesn't match the checksum on GitHub, so nothing was changed."); return -701; }
     *phase = 3;
     mkdirs(P_STAGE);
     ZipInfo zi; int z = zip_extract(P_SELF_ZIP, P_STAGE, NULL, NULL, NULL, unz, &net_cancel, &zi);
     remove(P_SELF_ZIP);
     if (z) { snprintf(err, errlen, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }
-    if (!move_tree(P_STAGED_APP, P_ROOT, true) || !swap_program()) { snprintf(err, errlen, "The new files could not be written to the drive."); return -401; }
+    if (!move_tree(P_STAGED_APP, P_ROOT, true) || !swap_program()) { snprintf(err, errlen, "The new files couldn't be written to the drive."); return -401; }
     return 0;
 }
