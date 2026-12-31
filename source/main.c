@@ -160,7 +160,7 @@ static void qr_draw(const char *txt, float cx, float cy, int mod)
 }
 
 /* ------------------------------------------------------------------ app state */
-enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD, S_SELF, S_MGAMES, S_MLIST, S_MOD, S_MINST, S_MCONFIRM, S_TITLE, S_BOOT, S_THEMES, S_THEME, S_TWARN };
+enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD, S_SELF, S_MGAMES, S_MLIST, S_MOD, S_MINST, S_MCONFIRM, S_TITLE, S_BOOT, S_THEMES, S_THEME };
 static int scr = S_TITLE;
 static bool running = true; static int exit_kind = 0; static bool menu_open = false, exit_confirm = false;
 static char toast[90] = ""; static int toast_t = 0;
@@ -298,7 +298,7 @@ static void go_page(int d)
 static void set_aisle(int a) { aisle = a; page = 0; slide_y = 18; build_view(); sfx_note(SFX_PAGE); }
 
 /* ------------------------------------------------------------------ background jobs: refresh the list, install, update */
-enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF, J_QUEUE, J_GAMES, J_MODLIST, J_MODINFO, J_MODGET, J_RATE, J_THEME, J_WTHEME };
+enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF, J_QUEUE, J_GAMES, J_MODLIST, J_MODINFO, J_MODGET, J_RATE, J_THEME };
 static int m_want = -1, m_want_kind;                /* a mod download waiting for the running job to end */
 #define PKG P_PKG
 static int job_kind, job_idx, job_rc; static char job_err[160]; static bool job_bg = false, cancelled = false;
@@ -393,7 +393,6 @@ static int install_one(const App *a)
     return 0;
 }
 #include "mods_jobs.h"
-#include "wtheme_jobs.h"
 /* A Homebrew Channel theme installs the way an app does; only its three files are taken from the zip. */
 static int install_theme(int i)
 {
@@ -413,7 +412,6 @@ static void *job_thread(void *arg)
         if (job_kind == J_LIST) job_rc = do_list();
         else if (job_kind == J_INSTALL) { job_rc = install_one(&apps[job_idx]); }
         else if (job_kind == J_THEME) job_rc = install_theme(job_idx);
-        else if (job_kind == J_WTHEME) job_rc = wtheme_job(job_idx / 4, job_idx % 4);
         else if (job_kind == J_RATE) job_rc = stats_rate(rate_app, rate_stars);
         else if (job_kind == J_GAMES) job_rc = mods_games_job();
         else if (job_kind == J_MODLIST) job_rc = mods_list_job();
@@ -436,7 +434,6 @@ static void job_start(int kind, int idx, bool bg)
     job_kind = kind; job_idx = idx; job_bg = bg; job_state = 1; job_phase = 0; job_got = 0; job_total = -1; job_df = job_tf = 0; net_cancel = 0; cancelled = false;
     if (kind != J_RATE) sfx_waiting(true);          /* start the loading sound now, not after this frame is drawn */
     if (kind == J_THEME) snprintf(job_name, sizeof job_name, "%s", HBC_THEMES[idx].name);
-    if (kind == J_WTHEME) snprintf(job_name, sizeof job_name, "%s", WII_THEMES[idx / 4].name);
     if (kind == J_INSTALL) snprintf(job_name, sizeof job_name, "%s", apps[idx].name);
     if (kind == J_SELF) snprintf(job_name, sizeof job_name, "Depanneur");
     if (kind == J_MODGET) snprintf(job_name, sizeof job_name, "%.47s", m_cur.name);
@@ -496,7 +493,6 @@ static void boot_step(void)
 static bool kb_games;                                  /* the keyboard is asking for a game name */
 static void mods_job_done(void);
 /* Called the moment a job ends, before the slower work of redrawing lists, so the sound is not held up. */
-static void themes_rescan(void);
 static void job_sound(void)
 {
     if (booting || cancelled || job_kind == J_RATE) return;          /* the start-up check stays quiet */
@@ -534,13 +530,6 @@ static void job_finish(void)
         if (cancelled || (job_rc == -404 && !strcmp(job_err, "Stopped"))) { scr = S_THEME; say("Stopped"); return; }
         if (job_rc) { show_error(job_rc, J_THEME, job_idx, S_THEME); return; }
         { char m[90]; snprintf(m, sizeof m, "Installed %s", HBC_THEMES[job_idx].name); say(m); } scr = S_THEME;
-        return;
-    }
-    if (job_kind == J_WTHEME) {
-        room_on = 0;
-        if (cancelled || (job_rc == -404 && !strcmp(job_err, "Stopped"))) { scr = S_THEME; say("Stopped"); return; }
-        if (job_rc) { show_error(job_rc, J_WTHEME, job_idx, S_THEME); return; }
-        themes_rescan(); say("Saved to the themes folder"); scr = S_THEME;
         return;
     }
     if (job_kind >= J_GAMES) { mods_job_done(); return; }
@@ -1006,11 +995,11 @@ static void s_busy(void)
             cancelled = true; net_cancel = 1; }
         return;
     }
-    bool files = job_kind == J_INSTALL || job_kind == J_UPDATEALL || job_kind == J_QUEUE || job_kind == J_SELF || job_kind == J_MODGET || job_kind == J_THEME || job_kind == J_WTHEME;
+    bool files = job_kind == J_INSTALL || job_kind == J_UPDATEALL || job_kind == J_QUEUE || job_kind == J_SELF || job_kind == J_MODGET || job_kind == J_THEME;
     float h = files ? 300 : 250, y = 212 - h / 2;
     card(CX - 220, y, 440, h);
     const char *title = job_kind == J_GAMES ? "Finding games" : job_kind == J_MODLIST ? "Getting mods" : job_kind == J_MODINFO ? "Opening the mod" :
-                        job_kind == J_WTHEME ? "Making your theme" : job_kind == J_MODGET || job_kind == J_THEME ? "Installing" : job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL || job_kind == J_QUEUE ? "Installing" :
+                        job_kind == J_MODGET || job_kind == J_THEME ? "Installing" : job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL || job_kind == J_QUEUE ? "Installing" :
                         job_kind == J_SELF ? "Updating Depanneur" : "Updating your apps";
     text(F_LOGO, 24, title, CX, y + 38, C_NAVY, "mm");
     spinner(CX, y + 102, C_NAVY, C_WHITE);
@@ -1024,7 +1013,6 @@ static void s_busy(void)
         if (job_phase == 0) snprintf(m1, sizeof m1, "Connecting...");
         else if (job_phase == 1) { snprintf(m1, sizeof m1, "Downloading %s", nm); if (job_total > 0) frac = (float)(job_got / job_total); }
         else if (job_phase == 2) { snprintf(m1, sizeof m1, "Checking %s", nm); if (job_total > 0) frac = (float)(job_got / job_total); }
-        else if (job_phase == 4) snprintf(m1, sizeof m1, "Building %s", nm);
         else { snprintf(m1, sizeof m1, "Unpacking %s", nm); if (job_tf > 0) frac = (float)job_df / job_tf; }
     }
     char f[100]; fit(f, sizeof f, F_BOLD, 16, m1, 400); text(F_BOLD, 16, f, CX, y + 156, C_NAVY, "mm");
@@ -1347,11 +1335,11 @@ int main(int argc, char **argv)
         case S_SETTINGS: s_settings(); break; case S_ABOUT: s_about(); break; case S_FIT: s_fit(); break; case S_ERROR: s_error(); break;
         case S_CONFIRM: s_confirm(); break; case S_NOSD: s_nosd(); break; case S_SELF: s_self(); break;
         case S_MGAMES: s_mgames(); break; case S_MLIST: s_mlist(); break; case S_MOD: s_mod(); break; case S_MINST: s_minst(); break; case S_MCONFIRM: s_mconfirm(); break;
-        case S_THEMES: s_themes(); break; case S_THEME: s_theme(); break; case S_TWARN: s_twarn(); break;
+        case S_THEMES: s_themes(); break; case S_THEME: s_theme(); break;
         }
         if (modal) { reg_base[reg_cur] = reg_n[reg_cur]; clickA = saveA; pressed = saveP & ~WPAD_BUTTON_HOME; overlay(); if (pressed & WPAD_BUTTON_B) { if (exit_confirm) exit_confirm = false; else menu_open = false; } }
         sfx_waiting(job_state != 0 && job_kind != J_RATE);       /* the loading sound follows the running job; sending a rating is quiet */
-        sfx_downloading(job_state == 1 && (job_kind == J_INSTALL || job_kind == J_UPDATEALL || job_kind == J_QUEUE || job_kind == J_SELF || job_kind == J_MODGET || job_kind == J_THEME || job_kind == J_WTHEME));
+        sfx_downloading(job_state == 1 && (job_kind == J_INSTALL || job_kind == J_UPDATEALL || job_kind == J_QUEUE || job_kind == J_SELF || job_kind == J_MODGET || job_kind == J_THEME));
         if (sfx_kind >= 0 && set_clicks) sfx_play(sfx_kind);
         sfx_kind = -1; sfx_explicit = false;
         if (scr != last_scr) { if (last_scr >= 0) fade_t = 7; last_scr = scr; }

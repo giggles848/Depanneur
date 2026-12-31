@@ -32,7 +32,6 @@ extern int set_clicks;                  /* click sounds on or off */
 extern int set_music;                   /* background song on or off */
 extern int set_rumble;                  /* Wii Remote buzz when pointing at a button */
 extern int set_padx, set_pady;          /* screen margins in percent, -1 while not chosen yet */
-extern int set_wiiwarn;             /* the Wii theme warning was turned off with "don't show this again" */
 extern int set_sort;                    /* 0 A to Z, 1 newest, 2 most downloaded, 3 top rated */
 extern char list_url[300];              /* the address the app list is fetched from */
 void list_url_load(void);               /* reads list_url.txt if it exists */
