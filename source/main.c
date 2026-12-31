@@ -1188,7 +1188,8 @@ int main(int argc, char **argv)
           sfx_waiting(waiting);
           /* looking through mods only gets the finished sound when something goes wrong */
           bool browsing = job_kind == J_GAMES || job_kind == J_MODLIST || job_kind == J_MODINFO;
-          if (was_waiting && !waiting && !cancelled && (!browsing || scr == S_ERROR)) sfx_done();
+          /* the title screen only appears here when the start-up check has just ended, which stays quiet */
+          if (was_waiting && !waiting && !cancelled && scr != S_TITLE && (!browsing || scr == S_ERROR)) sfx_done();
           was_waiting = waiting; }
         if (sfx_kind >= 0 && set_clicks) sfx_play(sfx_kind);
         sfx_kind = -1; sfx_explicit = false;
