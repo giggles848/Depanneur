@@ -24,6 +24,7 @@ static void themes_scan(void)
         closedir(d);
     }
 }
+static void themes_rescan(void) { if (th_reg >= 0) themes_scan(); }
 static void th_tab_picked(void) { th_wii = 0; th_page = 0; }     /* the tab always opens on HBC */
 static void themes_region(void)         /* starts on the region of this Wii */
 {
@@ -138,6 +139,22 @@ static void s_theme(void)
     if (im) th_draw(im, CX, 226, 320, 180); else { rrect(CX - 128, 178, 256, 96, 0, C_PALE); icon_c(I_HOUSE, CX, 226, 48, C_DEEP, 0); }
     text(F_SEMI, 14, by, CX, 334, C_NAVY, "mm");
     if (th_wii) {
+        if (!th_path[i][0] && th_pack_of(i, th_reg) >= 0) {
+            static int looked = -1;                          /* look for the menu file once per visit, not every frame */
+            if (looked != app_t / 60) { looked = app_t / 60; th_find_menu(th_reg); }
+            if (!th_console_ok(th_reg)) {
+                text(F_SEMI, 13, "This theme is only for a Wii on Menu 4.3 in this region.", CX, 372, C_GREY, "mm");
+                hint("B Back");
+            } else if (th_menu[0]) {
+                if (pill(CX - 90, 362, 180, 40, "Download", -1, 1) && job_state == 0) { job_start(J_WTHEME, i * 4 + th_reg, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
+                hint("A Select   B Back");
+            } else {
+                text(F_SEMI, 13, "Save your menu file first: hold + while csm-installer loads.", CX, 366, C_GREY, "mm");
+                text(F_SEMI, 13, "Then come back here.", CX, 388, C_GREY, "mm");
+                hint("B Back");
+            }
+            return;
+        }
         if (th_path[i][0]) {
             text(F_BOLD, 16, "On your card", CX, 366, C_NAVY, "mm");
             char f[100]; fit(f, sizeof f, F_SEMI, 13, th_path[i], CWD); text(F_SEMI, 13, f, CX, 388, C_GREY, "mm");
@@ -165,7 +182,7 @@ static void s_twarn(void)
     card(CX - 230, 62, 460, 342);
     text(F_LOGO, 26, "Warning", CX, 100, C_NAVY, "mm");
     static const char *const P[] = { "These themes are made for Wii Menu 4.3. Only use one that matches your region.",
-        "Depanneur doesn't apply them. To apply one, use a theme installer such as csm-installer or MyMenuify.",
+        "Depanneur doesn't apply them. Apply one with csm-installer, which checks that it fits your Wii first.",
         "If you haven't already, set up Priiloader and BootMii and make a NAND backup before you install. Don't turn off your Wii while a theme is installing.",
         "Use these at your own risk." };
     float y = 150; char l[5][80];
