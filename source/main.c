@@ -691,19 +691,32 @@ static void s_store(void)
     int na = A_CATS + ncats; if (rail_off >= na) rail_off = na - 1; if (rail_off < 0) rail_off = 0;
     /* Favorites and Queue get a tab only while they have something in them, so the categories keep their room. */
     bool hide[A_CATS] = { 0 }; hide[A_FAVS] = aisle != A_FAVS && !list_count(&favs); hide[A_QUEUE] = aisle != A_QUEUE && !list_count(&queue);
-    /* Mods has its own screens. Its tab comes after the others. */
+    /* Browsing tabs come first (games lead the categories, then Mods, which has its own screens),
+       followed by the tabs about what is on this Wii. */
+    static const char *const first_cats[] = { "Games", "Emulators", "Media", "Music", "Utilities" };
+    int ord[A_CATS + 14], ni = 0;                                /* tab numbers in screen order; na stands for Mods */
+    ord[ni++] = A_ALL; ord[ni++] = A_NEW;
+    for (int k = 0; k < 5; k++) for (int a = A_CATS; a < na; a++) if (!strcasecmp(cats[a - A_CATS], first_cats[k])) ord[ni++] = a;
+    for (int a = A_CATS; a < na; a++) { int k = 0; while (k < 5 && strcasecmp(cats[a - A_CATS], first_cats[k])) k++; if (k == 5) ord[ni++] = a; }
+    ord[ni++] = na;
+    ord[ni++] = A_UPDATES; ord[ni++] = A_INSTALLED;
+    if (!hide[A_FAVS]) ord[ni++] = A_FAVS;
+    if (!hide[A_QUEUE]) ord[ni++] = A_QUEUE;
     static const struct { int size, pad; } fits[] = { { 15, 20 }, { 15, 16 }, { 14, 14 } };
-    float left = LM - 24, right = RM + 24, width[A_CATS + 14]; int size = 15, pad = 20, ni = na + 1; bool more = true;
+    float left = LM - 24, right = RM + 24, width[A_CATS + 14]; int size = 15, pad = 20; bool more = true;
     for (int f = 0; f < 3 && more; f++) {                        /* use the whole row if the words stay readable */
-        float words = tw(F_BOLD, fits[f].size, "Mods"); int n = 1;
-        for (int a = 0; a < na; a++) { char lb[40]; int cnt; if (a < A_CATS && hide[a]) continue; aisle_label(a, lb, sizeof lb, &cnt); words += tw(F_BOLD, fits[f].size, lb); n++; }
-        if (words + n * fits[f].pad <= right - left) {
+        float words = 0;
+        for (int i = 0; i < ni; i++) { char lb[40] = "Mods"; int cnt; if (ord[i] != na) aisle_label(ord[i], lb, sizeof lb, &cnt); words += tw(F_BOLD, fits[f].size, lb); }
+        if (words + ni * fits[f].pad <= right - left) {
             more = false; size = fits[f].size;
-            pad = (int)((right - left - words) / n); if (pad > 20) pad = 20;   /* share out any spare room */
+            pad = (int)((right - left - words) / ni); if (pad > 20) pad = 20;   /* share out any spare room */
         }
     }
-    for (int a = 0; a < na; a++) { char lb[40]; int cnt; aisle_label(a, lb, sizeof lb, &cnt); width[a] = a < A_CATS && hide[a] ? 0 : tw(F_BOLD, size, lb) + pad; }
-    width[na] = tw(F_BOLD, size, "Mods") + pad;
+    int sel = 0;                                                 /* where the picked tab is */
+    for (int i = 0; i < ni; i++) {
+        char lb[40] = "Mods"; int cnt; if (ord[i] != na) aisle_label(ord[i], lb, sizeof lb, &cnt);
+        width[i] = tw(F_BOLD, size, lb) + pad; if (ord[i] == aisle) sel = i;
+    }
 
     /* Otherwise the tabs scroll between an arrow at each end, with a gap beside both arrows. */
     float lo = left, hi = right;
@@ -713,8 +726,8 @@ static void s_store(void)
     else {
         if (rail_off > ni - 1) rail_off = ni - 1;
         if (aisle != shown_aisle) {                              /* bring a newly picked tab into view */
-            if (aisle < rail_off) rail_off = aisle;
-            for (;;) { float u = 0; for (int i = rail_off; i <= aisle; i++) u += width[i]; if (u <= hi - lo || rail_off >= aisle) break; rail_off++; }
+            if (sel < rail_off) rail_off = sel;
+            for (;;) { float u = 0; for (int i = rail_off; i <= sel; i++) u += width[i]; if (u <= hi - lo || rail_off >= sel) break; rail_off++; }
         }
     }
     shown_aisle = aisle;
@@ -723,13 +736,12 @@ static void s_store(void)
     float tx = floorf(lo + (hi - lo - used) / 2);                /* the tabs are centered */
     if (more) {
         icon_c(I_BACK, left + 15, 102, 18, rail_off > 0 ? C_WHITE : C_GREY, 0);
-        if (rail_off > 0 && click(left, 84, 30, 36)) { do rail_off--; while (rail_off > 0 && width[rail_off] == 0); sfx_note(SFX_SELECT); }
+        if (rail_off > 0 && click(left, 84, 30, 36)) { rail_off--; sfx_note(SFX_SELECT); }
         icon_c(I_BACK, right - 15, 102, 18, cut_off ? C_WHITE : C_GREY, 180);
-        if (cut_off && click(right - 30, 84, 30, 36)) { do rail_off++; while (rail_off < ni - 1 && width[rail_off] == 0); sfx_note(SFX_SELECT); }
+        if (cut_off && click(right - 30, 84, 30, 36)) { rail_off++; sfx_note(SFX_SELECT); }
     }
-    for (int a = rail_off; a < end; a++) {
-        float w = width[a];
-        if (w == 0) continue;
+    for (int i = rail_off; i < end; i++) {
+        int a = ord[i]; float w = width[i];
         if (a == na) {
             text(F_BOLD, size, "Mods", tx + w / 2, 103, hit(tx, 84, w, 36) ? C_YELLOW : C_WHITE, "mm");
             if (click(tx, 84, w, 36)) { mods_scan_installed(); m_found = false; g_page = 0; scr = S_MGAMES; sfx_note(SFX_PAGE); return; }
