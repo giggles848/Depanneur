@@ -86,8 +86,9 @@ Wii Homebrew Cursors by drmr, WiiBrew, LGPL 3 or later. The hand pointer is
   from this set. Its license and notes are in CURSOR_CREDIT.txt.
 
 Themes tab: the small pictures of the Homebrew Channel themes are the icons from
-  each theme's own package. They belong to the people named next to each theme
-  and are not covered by this project's license. The themes are downloaded from
-  WiiBrew, https://wiibrew.org/wiki/Homebrew_Channel/Themes
+  each theme's own package, and the Wii Menu theme pictures are screenshots of
+  those themes. They belong to the people named next to each theme and are not
+  covered by this project's license. Homebrew Channel themes are downloaded
+  from WiiBrew, https://wiibrew.org/wiki/Homebrew_Channel/Themes
 
 License texts and notes are in the licenses folder.
