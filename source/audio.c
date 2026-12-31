@@ -17,7 +17,9 @@ static AudioSrc cur; static volatile u32 played;
 volatile int audio_gaps, audio_peak; static volatile int next_tag, cur_tag;
 void audio_tag_next(int t) { next_tag = t; }
 int audio_cur_tag(void) { return music_on ? cur_tag : 0; }
-typedef struct { const s16 *d; u32 n, pos, step; bool stereo; } SV;
+/* pos counts frames in 16.16 fixed point. It is 64-bit because a 32-bit one wraps after 65536 frames
+   (1.4 seconds), and a longer sound would then start over and never end. */
+typedef struct { const s16 *d; u32 n, step; u64 pos; bool stereo; } SV;
 static SV sv[NSV];
 /* The waiting loop. It plays at full level for 4 seconds, then fades down to 30 percent over the next 20. */
 static const s16 *volatile wait_d; static volatile u32 wait_n, wait_pos, wait_time; static volatile bool wait_stop;
@@ -50,7 +52,7 @@ static void fill_dma(u8 *out)
     for (int k = 0; k < NSV; k++) {
         SV *s = &sv[k]; if (!s->d) continue;
         for (int f = 0; f < frames; f++) {
-            u32 p = s->pos >> 16; if (p >= s->n) { s->d = NULL; break; }
+            u32 p = (u32)(s->pos >> 16); if (p >= s->n) { s->d = NULL; break; }
             int l = s->stereo ? s->d[2 * p] * 2 : (s->d[p] * 230) >> 8, r = s->stereo ? s->d[2 * p + 1] * 2 : l;
             o[2 * f] = (s16)clip16(o[2 * f] + l); o[2 * f + 1] = (s16)clip16(o[2 * f + 1] + r);
             s->pos += s->step;
