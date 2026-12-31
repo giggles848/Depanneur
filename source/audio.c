@@ -21,7 +21,8 @@ int audio_cur_tag(void) { return music_on ? cur_tag : 0; }
    (1.4 seconds), and a longer sound would then start over and never end. */
 typedef struct { const s16 *d; u32 n, step; u64 pos; bool stereo; } SV;
 static SV sv[NSV];
-/* The waiting loop, played at the level it was recorded. */
+/* The waiting loop, played at one steady level: WAIT_GAIN / 256 times the recording. */
+#define WAIT_GAIN 384
 static const s16 *volatile wait_d; static volatile u32 wait_n, wait_pos; static volatile bool wait_stop;
 /* While something downloads the music drops to half volume. It stays there until the finished sound has
    played, then comes back up. Levels are 16.16 fixed point, and a full change takes half a second. */
@@ -35,7 +36,7 @@ static void mix_wait(s16 *o, int frames)
 {
     if (!wait_d) return;
     for (int f = 0; f < frames; f++) {
-        int gf = wait_stop ? 256 * (frames - f) / frames : 256;        /* 256 = as recorded; ramps to silence, no click */
+        int gf = wait_stop ? WAIT_GAIN * (frames - f) / frames : WAIT_GAIN;   /* ramps to silence on stop, no click */
         o[2 * f] = (s16)clip16(o[2 * f] + ((wait_d[2 * wait_pos] * gf) >> 8));
         o[2 * f + 1] = (s16)clip16(o[2 * f + 1] + ((wait_d[2 * wait_pos + 1] * gf) >> 8));
         if (++wait_pos >= wait_n) wait_pos = 0;
