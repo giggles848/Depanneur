@@ -52,6 +52,25 @@ static void fmt_mbed(char *err, size_t n, const char *what, int ret)
     char b[96]; mbedtls_strerror(ret, b, sizeof b); snprintf(err, n, "%s: %s (-0x%04X)", what, b, -ret);
 }
 
+/* The Wii's clock holds local time, but certificate dates are in UTC. West of Greenwich that makes a
+   certificate issued in the last few hours look like it has not started yet, and servers replace theirs
+   every couple of months. A start date less than a day ahead is accepted. Everything else is still checked. */
+static long long date_number(int y, int mo, int d, int h, int mi, int sec)     /* sorts in time order */
+{
+    return ((((y * 100LL + mo) * 100 + d) * 100 + h) * 100 + mi) * 100 + sec;
+}
+static int allow_clock_offset(void *ctx, mbedtls_x509_crt *crt, int depth, uint32_t *flags)
+{
+    (void)ctx; (void)depth;
+    if (!(*flags & MBEDTLS_X509_BADCERT_FUTURE)) return 0;
+    time_t later = time(NULL) + 24 * 60 * 60; struct tm *t = gmtime(&later);
+    const mbedtls_x509_time *from = &crt->valid_from;
+    if (t && date_number(from->year, from->mon, from->day, from->hour, from->min, from->sec) <=
+             date_number(t->tm_year + 1900, t->tm_mon + 1, t->tm_mday, t->tm_hour, t->tm_min, t->tm_sec))
+        *flags &= ~(uint32_t)MBEDTLS_X509_BADCERT_FUTURE;
+    return 0;
+}
+
 int net_setup(char *err, size_t errlen)
 {
     if (ready) return 0;
@@ -77,6 +96,7 @@ int net_setup(char *err, size_t errlen)
     diag_n = snprintf(diag, sizeof diag, "tls diag: cfg=%u ctx=%u hs=%u ciphers=%p", (unsigned)sizeof(mbedtls_ssl_config), (unsigned)sizeof(mbedtls_ssl_context), 0u, (const void *)mbedtls_ssl_list_ciphersuites());
     mbedtls_ssl_conf_authmode(&conf, MBEDTLS_SSL_VERIFY_REQUIRED);
     mbedtls_ssl_conf_ca_chain(&conf, &cacert, NULL);
+    mbedtls_ssl_conf_verify(&conf, allow_clock_offset, NULL);
     mbedtls_ssl_conf_rng(&conf, mbedtls_ctr_drbg_random, &drbg);
     mbedtls_ssl_conf_read_timeout(&conf, IO_TIMEOUT_MS);
     ready = true; return 0;
