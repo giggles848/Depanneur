@@ -164,7 +164,7 @@ static void s_mod(void)
     }
     if (m_desc_scroll > maxs) m_desc_scroll = maxs;
     if (m_desc_scroll < 0) m_desc_scroll = 0;
-    for (int i = 0; i < vis && m_desc_scroll + i < nl; i++) text(F_SEMI, 14, lines[m_desc_scroll + i], CX, 146 + i * 20, C_NAVY, "mm");
+    for (int i = 0; i < vis && m_desc_scroll + i < nl; i++) text(F_SEMI, 14, lines[m_desc_scroll + i], CX, 146 + (nl < vis ? (vis - nl) * 10 : 0) + i * 20, C_NAVY, "mm");
     { char f[120]; const char *n = m_why[0] ? m_why : "Play it with Riivolution or RiftWii.";
       char wl[2][80]; int k = wrap_lines(wl, 2, F_BOLD, 14, n, CWD);
       for (int i = 0; i < k; i++) { fit(f, sizeof f, F_BOLD, 14, wl[i], CWD); text(F_BOLD, 14, f, CX, 338 + i * 18, C_NAVY, "mm"); } }

@@ -691,31 +691,40 @@ static void s_store(void)
     int na = A_CATS + ncats; if (rail_off >= na) rail_off = na - 1; if (rail_off < 0) rail_off = 0;
     /* Favorites and Queue get a tab only while they have something in them, so the categories keep their room. */
     bool hide[A_CATS] = { 0 }; hide[A_FAVS] = aisle != A_FAVS && !list_count(&favs); hide[A_QUEUE] = aisle != A_QUEUE && !list_count(&queue);
-    float total = 0; for (int a = 0; a < na; a++) { char lb[40]; int cnt; if (a < A_CATS && hide[a]) continue; aisle_label(a, lb, sizeof lb, &cnt); total += tw(F_BOLD, 15, lb) + 20; }
-    bool more = total > CWD; if (!more) rail_off = 0;
-    float tx = more ? LM + 30 : LM - 10, lim = more ? RM - 30 : RM + 10;
-    bool cut_off = false;
-    { float w = tw(F_BOLD, 15, "Mods") + 24, x = RM + 10 - w;          /* Mods has its own screens, so its tab stays at the right */
-      bool hv = hit(x, 84, w, 36);
-      rrect(x, 90, w, 30, 0, hv ? C_YELLOW : C_DEEP);
-      text(F_BOLD, 15, "Mods", x + w / 2, 103, hv ? C_NAVY : C_WHITE, "mm");
-      if (click(x, 84, w, 36)) { mods_scan_installed(); m_found = false; g_page = 0; scr = S_MGAMES; sfx_note(SFX_PAGE); return; }
-      lim -= w + 4; if (total > lim - (LM - 10)) { more = true; tx = LM + 30; lim = x - 34; } }
-    for (int a = rail_off; a < na; a++) {
+    float mw = tw(F_BOLD, 15, "Mods") + 24, mxl = RM + 10 - mw;       /* Mods has its own screens, so its tab stays at the right */
+    { bool hv = hit(mxl, 84, mw, 36);
+      rrect(mxl, 90, mw, 30, 0, hv ? C_YELLOW : C_DEEP);
+      text(F_BOLD, 15, "Mods", mxl + mw / 2, 103, hv ? C_NAVY : C_WHITE, "mm");
+      if (click(mxl, 84, mw, 36)) { mods_scan_installed(); m_found = false; g_page = 0; scr = S_MGAMES; sfx_note(SFX_PAGE); return; } }
+    /* Narrow screens use tighter tabs so the whole row fits, the same as on a wide screen. */
+    static const struct { int size, pad; } fits[] = { { 15, 20 }, { 15, 14 }, { 14, 12 }, { 13, 10 } };
+    float left = LM - 10, right = mxl - 4, width[A_CATS + 12], total = 0; int size = 15, pad = 20; bool more = true;
+    for (int f = 0; f < 4 && more; f++) {
+        total = 0;
+        for (int a = 0; a < na; a++) { char lb[40]; int cnt; if (a < A_CATS && hide[a]) continue; aisle_label(a, lb, sizeof lb, &cnt); total += tw(F_BOLD, fits[f].size, lb) + fits[f].pad; }
+        if (total <= right - left) { more = false; size = fits[f].size; pad = fits[f].pad; }
+    }
+    if (more) { left += 30; right -= 30; } else rail_off = 0;            /* room for an arrow at each end */
+    for (int a = 0; a < na; a++) { char lb[40]; int cnt; aisle_label(a, lb, sizeof lb, &cnt); width[a] = a < A_CATS && hide[a] ? 0 : tw(F_BOLD, size, lb) + pad; }
+    float used = 0; int end = rail_off; bool cut_off = false;
+    for (; end < na; end++) { if (used + width[end] > right - left) { cut_off = true; break; } used += width[end]; }
+    float tx = more ? floorf(left + (right - left - used) / 2) : left;   /* a part of the row sits centered between the arrows */
+    for (int a = rail_off; a < end; a++) {
         if (a < A_CATS && hide[a]) continue;
         char lb[40]; int cnt; aisle_label(a, lb, sizeof lb, &cnt);
-        float w = tw(F_BOLD, 15, lb) + 20;
-        if (tx + w > lim) { cut_off = true; break; }
+        float w = width[a];
         bool on = a == aisle, hv = hit(tx, 84, w, 36);
         if (on) rrect(tx, 90, w, 30, 0, C_WHITE);
-        text(F_BOLD, 15, lb, tx + w / 2, 103, on ? C_NAVY : hv ? C_YELLOW : C_WHITE, "mm");
+        text(F_BOLD, size, lb, tx + w / 2, 103, on ? C_NAVY : hv ? C_YELLOW : C_WHITE, "mm");
         if (a == A_UPDATES && n_upd > 0) rrect(tx + w - 8, 94, 6, 6, 0, C_YELLOW);
         if (click(tx, 84, w, 36)) set_aisle(a);
         tx += w;
     }
     if (more) {
-        if (rail_off > 0) { icon_c(I_BACK, LM + 8, 102, 18, C_WHITE, 0); if (click(LM - 6, 84, 30, 36)) { rail_off--; sfx_note(SFX_SELECT); } }
-        if (cut_off) { icon_c(I_BACK, lim + 18, 102, 18, C_WHITE, 180); if (click(lim + 4, 84, 30, 36)) { rail_off++; sfx_note(SFX_SELECT); } }
+        icon_c(I_BACK, LM + 8, 102, 18, rail_off > 0 ? C_WHITE : C_GREY, 0);
+        if (rail_off > 0) { if (click(LM - 10, 84, 30, 36)) { rail_off--; sfx_note(SFX_SELECT); } }
+        icon_c(I_BACK, right + 14, 102, 18, cut_off ? C_WHITE : C_GREY, 180);
+        if (cut_off) { if (click(right, 84, 30, 36)) { rail_off++; sfx_note(SFX_SELECT); } }
     }
 
     /* the list and the panel for the app pointed at */
@@ -737,8 +746,12 @@ static void s_store(void)
 
     /* footer: button hints and the page control */
     footer();
-    if (aisle == A_UPDATES && n_upd > 0 && job_state == 0) { char ul[40]; snprintf(ul, sizeof ul, "Update all (%d)", n_upd); if (pill(LM, 434, pill_w(ul, false) + 6, 32, ul, -1, 0)) { job_start(J_UPDATEALL, 0, false); scr = S_BUSY; } }
-    if (aisle == A_QUEUE && list_count(&queue) > 0 && job_state == 0) { char ql[40]; snprintf(ql, sizeof ql, "Install all (%d)", list_count(&queue)); if (pill(LM, 434, pill_w(ql, false) + 6, 32, ql, -1, 0)) { job_start(J_QUEUE, 0, false); scr = S_BUSY; } }
+    int all = job_state != 0 ? 0 : aisle == A_UPDATES ? n_upd : aisle == A_QUEUE ? list_count(&queue) : 0;
+    if (all > 0) {
+        char al[40]; snprintf(al, sizeof al, aisle == A_UPDATES ? "Update all (%d)" : "Install all (%d)", all);
+        float aw = pill_w(al, false) + 6;
+        if (pill(nview > per_page ? LM : floorf(CX - aw / 2), 434, aw, 32, al, -1, 0)) { job_start(aisle == A_UPDATES ? J_UPDATEALL : J_QUEUE, 0, false); scr = S_BUSY; }
+    }
     else if (nview > per_page) keyrun("A Open   + - Page   1 Search   2 Sort", LM, 450, 15, C_WHITE, "lm");
     else keyrun("A Open   1 Search   2 Sort", CX, 450, 15, C_WHITE, "mm");
     int pages = nview ? (nview + per_page - 1) / per_page : 1;
@@ -839,9 +852,9 @@ static void s_app(void)
     rrect(LM, 196, CWD, 2, 0, C_PALE);
     /* description */
     char lines[28][80]; int nl = wrap_lines(lines, 28, F_SEMI, 16, a->longd, CWD - 90); int vis = 5;
-    int maxs = nl > vis ? nl - vis : 0; if (pressed & WPAD_BUTTON_DOWN) desc_scroll++; if (pressed & WPAD_BUTTON_UP) desc_scroll--;
+    int maxs = nl > vis ? nl - vis : 0; float mid = nl < vis ? (vis - nl) * 11 : 0; if (pressed & WPAD_BUTTON_DOWN) desc_scroll++; if (pressed & WPAD_BUTTON_UP) desc_scroll--;
     if (desc_scroll > maxs) desc_scroll = maxs; if (desc_scroll < 0) desc_scroll = 0;
-    for (int i = 0; i < vis && desc_scroll + i < nl; i++) text(F_SEMI, 16, lines[desc_scroll + i], CX, 214 + i * 22, C_NAVY, "mm");
+    for (int i = 0; i < vis && desc_scroll + i < nl; i++) text(F_SEMI, 16, lines[desc_scroll + i], CX, 214 + mid + i * 22, C_NAVY, "mm");
     if (maxs > 0) {
         float bx = RM - 28;
         bool u = desc_scroll > 0, d = desc_scroll < maxs, hu = hit(bx, 198, 28, 24), hd = hit(bx, 282, 28, 24);
@@ -958,11 +971,10 @@ static void s_error(void)
     icon_c(ic, CX, 138, 44, C_NAVY, 0);
     text(F_LOGO, 24, t, CX, 190, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, m, 420);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 258 - (n - 1) * 10.5f + i * 21, C_NAVY, "mm");
-    if (rc == -104 && job_err[0]) {              /* several different failures share this screen, so say which one it was */
-        char why[2][80]; int k = wrap_lines(why, 2, F_SEMI, 12, job_err, 440);
-        for (int i = 0; i < k; i++) text(F_SEMI, 12, why[i], CX, 288 + i * 17, C_GREY, "mm");
-    }
+    char why[2][80]; int k = rc == -104 && job_err[0] ? wrap_lines(why, 2, F_SEMI, 12, job_err, 440) : 0;   /* several failures share that screen */
+    float top = 265 - (n * 21 + (k ? 8 + k * 17 : 0)) / 2.0f;
+    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, top + 10 + i * 21, C_NAVY, "mm");
+    for (int i = 0; i < k; i++) text(F_SEMI, 12, why[i], CX, top + n * 21 + 16 + i * 17, C_GREY, "mm");
     float y = 326;
     if (err_retry >= 0) {
         if (pill(CX - 190, y, 180, 38, "Try again", -1, 1)) {
@@ -994,10 +1006,10 @@ static void s_self(void)
 static void s_nosd(void)
 {
     card(CX - 240, 110, 480, 240);
-    icon_c(I_FOLDER, CX, 160, 44, C_NAVY, 0);
-    text(F_LOGO, 24, "No SD card or USB drive", CX, 214, C_NAVY, "mm");
+    icon_c(I_FOLDER, CX, 193, 44, C_NAVY, 0);
+    text(F_LOGO, 24, "No SD card or USB drive", CX, 247, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, "Insert an SD card or USB drive and restart Depanneur.", 420);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 248 + i * 21, C_NAVY, "mm");
+    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 281 + i * 21, C_NAVY, "mm");
     hint("HOME Exit");
 }
 
