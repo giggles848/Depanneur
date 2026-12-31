@@ -905,6 +905,10 @@ static void s_error(void)
     text(F_LOGO, 24, t, CX, 190, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, m, 420);
     for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 258 - (n - 1) * 10.5f + i * 21, C_NAVY, "mm");
+    if (rc == -104 && job_err[0]) {              /* several different failures share this screen, so say which one it was */
+        char why[2][80]; int k = wrap_lines(why, 2, F_SEMI, 12, job_err, 440);
+        for (int i = 0; i < k; i++) text(F_SEMI, 12, why[i], CX, 288 + i * 17, C_GREY, "mm");
+    }
     float y = 326;
     if (err_retry >= 0) {
         if (pill(CX - 190, y, 180, 38, "Try again", -1, 1)) {
