@@ -24,10 +24,10 @@ static SV sv[NSV];
 /* The waiting loop, played at one steady level: WAIT_GAIN / 256 times the recording. */
 #define WAIT_GAIN 384
 static const s16 *volatile wait_d; static volatile u32 wait_n, wait_pos; static volatile bool wait_stop;
-/* While something downloads the music drops to half volume. It stays there until the finished sound has
+/* While something downloads the music drops to 65 percent. It stays there until the finished sound has
    played, then comes back up. Levels are 16.16 fixed point, and a full change takes half a second. */
 #define DUCK_FULL (256 << 16)
-#define DUCK_LOW  (128 << 16)
+#define DUCK_LOW  (166 << 16)
 #define DUCK_STEP ((DUCK_FULL - DUCK_LOW) / 24000)
 static volatile bool duck_on; static const s16 *volatile duck_hold; static int duck_level = DUCK_FULL;
 void audio_music_duck(bool on, const s16 *finished_sound) { duck_hold = finished_sound; duck_on = on; }
