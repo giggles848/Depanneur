@@ -145,38 +145,39 @@ static void s_mod(void)
     bool bk = false; topbar(m_cur.name, &bk);
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = m_back; sfx_note(SFX_BACK); return; }
     bool update = installed && m_have_file && atoll(have) != m_file.file_id;
-    float lw = 196;
     char sz[24]; fmt_size(m_have_file ? m_file.size : 0, sz, sizeof sz);
     const char *lab[4] = { "By", "Download", "Version", "On this card" };
     const char *val[4] = { m_cur.author[0] ? m_cur.author : "not listed", sz, m_have_file && m_file.version[0] ? m_file.version : "not listed",
                            update ? "Older copy" : installed ? "Installed" : "Not installed" };
-    for (int r = 0; r < 4; r++) { float y = 100 + r * 44; char f[40]; text(F_SEMI, 13, lab[r], LM, y, C_GREY, "lm"); fit(f, sizeof f, F_BOLD, 15, val[r], lw - 16); text(F_BOLD, 15, f, LM, y + 18, C_NAVY, "lm"); }
-    float rx = LM + 224, rw = CWD - 224;
-    char lines[24][80]; int nl = wrap_lines(lines, 24, F_SEMI, 14, m_about[0] ? m_about : "No description.", rw - 40), vis = 11;
+    fact_row(90, 4, lab, val);
+    rrect(LM, 124, CWD, 2, 0, C_PALE);
+    char lines[24][80]; int nl = wrap_lines(lines, 24, F_SEMI, 14, m_about[0] ? m_about : "No description.", CWD - 90), vis = 9;
     int maxs = nl > vis ? nl - vis : 0;
     if (pressed & WPAD_BUTTON_DOWN) m_desc_scroll++;
     if (pressed & WPAD_BUTTON_UP) m_desc_scroll--;
     if (maxs > 0) {
         float bx = RM - 28;
-        rrect(bx, 86, 28, 24, 0, C_PALE); icon_c(I_BACK, bx + 14, 98, 14, C_NAVY, 90);
+        rrect(bx, 134, 28, 24, 0, C_PALE); icon_c(I_BACK, bx + 14, 146, 14, C_NAVY, 90);
         rrect(bx, 290, 28, 24, 0, C_PALE); icon_c(I_BACK, bx + 14, 302, 14, C_NAVY, 270);
-        if (click(bx, 86, 28, 24)) m_desc_scroll--;
+        if (click(bx, 134, 28, 24)) m_desc_scroll--;
         if (click(bx, 290, 28, 24)) m_desc_scroll++;
     }
     if (m_desc_scroll > maxs) m_desc_scroll = maxs;
     if (m_desc_scroll < 0) m_desc_scroll = 0;
-    for (int i = 0; i < vis && m_desc_scroll + i < nl; i++) text(F_SEMI, 14, lines[m_desc_scroll + i], rx, 100 + i * 20, C_NAVY, "lm");
+    for (int i = 0; i < vis && m_desc_scroll + i < nl; i++) text(F_SEMI, 14, lines[m_desc_scroll + i], CX, 146 + i * 20, C_NAVY, "mm");
     { char f[120]; const char *n = m_why[0] ? m_why : "Play it with Riivolution or RiftWii.";
       char wl[2][80]; int k = wrap_lines(wl, 2, F_BOLD, 14, n, CWD);
-      for (int i = 0; i < k; i++) { fit(f, sizeof f, F_BOLD, 14, wl[i], CWD); text(F_BOLD, 14, f, LM, 338 + i * 18, C_NAVY, "lm"); } }
-    float y = 374, x = LM; bool busy = job_state == 1;
-    if (m_have_file) {
-        const char *pl = update ? "Update" : installed ? "Reinstall" : "Install"; float w = pill_w(pl, false) + 24;
-        if (pill(x, y, w, 40, pl, -1, 1) && !busy) { job_start(J_MODGET, 0, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
-        x += w + 10;
+      for (int i = 0; i < k; i++) { fit(f, sizeof f, F_BOLD, 14, wl[i], CWD); text(F_BOLD, 14, f, CX, 338 + i * 18, C_NAVY, "mm"); } }
+    float y = 374; bool busy = job_state == 1;
+    const char *pl = update ? "Update" : installed ? "Reinstall" : "Install";
+    float iw = m_have_file ? pill_w(pl, false) + 24 : 0, rw = installed ? pill_w("Remove", false) + 24 : 0, qw = pill_w("Page", false) + 16;
+    float x = floorf(CX - (qw + (iw ? iw + 10 : 0) + (rw ? rw + 10 : 0)) / 2);
+    if (iw) {
+        if (pill(x, y, iw, 40, pl, -1, 1) && !busy) { job_start(J_MODGET, 0, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
+        x += iw + 10;
     }
-    if (installed) { float w = pill_w("Remove", false) + 24; if (pill(x, y, w, 40, "Remove", -1, 0) && !busy) { scr = S_MCONFIRM; sfx_note(SFX_SELECT); return; } }
-    { float w = pill_w("Page", false) + 16; if (pill(RM - w, y, w, 40, "Page", -1, 0)) { m_qr = true; sfx_note(SFX_PAGE); } }
+    if (rw) { if (pill(x, y, rw, 40, "Remove", -1, 0) && !busy) { scr = S_MCONFIRM; sfx_note(SFX_SELECT); return; } x += rw + 10; }
+    if (pill(x, y, qw, 40, "Page", -1, 0)) { m_qr = true; sfx_note(SFX_PAGE); }
     hint(maxs > 0 ? "A Select   B Back   Up Down Scroll" : "A Select   B Back");
 }
 

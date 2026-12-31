@@ -700,6 +700,16 @@ static const char *state_text(int stt, const App *a, char *buf, size_t n)
     else snprintf(buf, n, "Installed, update to %s", a->version);
     return buf;
 }
+/* A row of facts spread across the page, each label above its value. */
+static void fact_row(float y, int n, const char *const *lab, const char *const *val)
+{
+    float cw = CWD / (float)n;
+    for (int i = 0; i < n; i++) {
+        float x = LM + cw * i + cw / 2; char f[48];
+        text(F_SEMI, 13, lab[i], x, y, C_GREY, "mm");
+        fit(f, sizeof f, F_BOLD, 15, val[i], cw - 10); text(F_BOLD, 15, f, x, y + 18, C_NAVY, "mm");
+    }
+}
 static void s_app(void)
 {
     if (sel < 0 || sel >= napps) { scr = S_STORE; return; }
@@ -718,49 +728,50 @@ static void s_app(void)
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_STORE; sfx_note(SFX_BACK); return; }
     if (stt != IS_NONE) { char sb[80]; state_text(stt, a, sb, sizeof sb); float w = tw(F_BOLD, 13, sb) + 28, x = RM - w;
       if (tw(F_LOGO, 28, a->name) + LM + 50 < x - 8) { rrect(x, 27, w, 26, 0, stt == IS_UPDATE ? C_YELLOW : C_WHITE); text(F_BOLD, 13, sb, x + w / 2, 40, C_NAVY, "mm"); } }
-    /* left card: picture and facts */
-    float lw = 196;
+    /* picture, then the facts in a row */
     const Img *im = icon_get(sel);
-    if (im) { float sc = fminf((lw - 24) / im->w, 64.0f / im->h); if (sc > 1.4f) sc = 1.4f; float dw = im->w * sc, dh = im->h * sc; GRRLIB_DrawImg(floorf(X(LM + (lw - dw) / 2)), floorf(86 + (66 - dh) / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
-    else { rrect(LM, 86, lw - 12, 66, 0, C_PALE); icon_c(cat_icon(a->category), LM + (lw - 12) / 2, 119, 36, C_DEEP, 0); }
+    if (im) { float sc = fminf(172.0f / im->w, 60.0f / im->h); if (sc > 1.4f) sc = 1.4f; float dw = im->w * sc, dh = im->h * sc; GRRLIB_DrawImg(floorf(X(CX - dw / 2)), floorf(78 + (60 - dh) / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
+    else { rrect(CX - 92, 78, 184, 60, 0, C_PALE); icon_c(cat_icon(a->category), CX, 108, 36, C_DEEP, 0); }
     char sz[24]; fmt_size(a->size, sz, sizeof sz);
     const char *lab[5] = { "By", "Version", "Download", "Category", "Updated" };
     const char *val[5] = { a->author[0] ? a->author : "not listed", a->version[0] ? a->version : "not listed", sz, a->category, a->date[0] ? a->date : "not listed" };
-    for (int r = 0; r < 5; r++) { float y = 164 + r * 40; char f[40]; text(F_SEMI, 13, lab[r], LM, y, C_GREY, "lm"); fit(f, sizeof f, F_BOLD, 15, val[r], lw - 32); text(F_BOLD, 15, f, LM, y + 17, C_NAVY, "lm"); }
-    /* right card: description */
-    float rx = LM + 206, rw = CWD - 206;
-    char lines[28][80]; int nl = wrap_lines(lines, 28, F_SEMI, 16, a->longd, rw - 70); int vis = 9;
+    fact_row(154, 5, lab, val);
+    rrect(LM, 188, CWD, 2, 0, C_PALE);
+    /* description */
+    char lines[28][80]; int nl = wrap_lines(lines, 28, F_SEMI, 16, a->longd, CWD - 90); int vis = 5;
     int maxs = nl > vis ? nl - vis : 0; if (pressed & WPAD_BUTTON_DOWN) desc_scroll++; if (pressed & WPAD_BUTTON_UP) desc_scroll--;
     if (desc_scroll > maxs) desc_scroll = maxs; if (desc_scroll < 0) desc_scroll = 0;
-    for (int i = 0; i < vis && desc_scroll + i < nl; i++) text(F_SEMI, 16, lines[desc_scroll + i], rx + 18, 97 + i * 22, C_NAVY, "lm");
+    for (int i = 0; i < vis && desc_scroll + i < nl; i++) text(F_SEMI, 16, lines[desc_scroll + i], CX, 208 + i * 22, C_NAVY, "mm");
     if (maxs > 0) {
-        float bx = rx + rw - 36;
-        bool u = desc_scroll > 0, d = desc_scroll < maxs, hu = hit(bx, 80, 28, 24), hd = hit(bx, 272, 28, 24);
-        rrect(bx, 80, 28, 24, 0, u ? (hu ? C_YELLOW : C_PALE) : C_WHITE); icon_c(I_BACK, bx + 14, 92, 14, u ? C_NAVY : C_EDGE, 90);
-        rrect(bx, 272, 28, 24, 0, d ? (hd ? C_YELLOW : C_PALE) : C_WHITE); icon_c(I_BACK, bx + 14, 284, 14, d ? C_NAVY : C_EDGE, 270);
-        if (click(bx, 80, 28, 24) && u) desc_scroll--; if (click(bx, 272, 28, 24) && d) desc_scroll++;
+        float bx = RM - 28;
+        bool u = desc_scroll > 0, d = desc_scroll < maxs, hu = hit(bx, 198, 28, 24), hd = hit(bx, 282, 28, 24);
+        rrect(bx, 198, 28, 24, 0, u ? (hu ? C_YELLOW : C_PALE) : C_WHITE); icon_c(I_BACK, bx + 14, 210, 14, u ? C_NAVY : C_EDGE, 90);
+        rrect(bx, 282, 28, 24, 0, d ? (hd ? C_YELLOW : C_PALE) : C_WHITE); icon_c(I_BACK, bx + 14, 294, 14, d ? C_NAVY : C_EDGE, 270);
+        if (click(bx, 198, 28, 24) && u) desc_scroll--; if (click(bx, 282, 28, 24) && d) desc_scroll++;
     }
     /* what it needs, as plain text; the memory warning is the only highlighted item */
-    { float y = 322; char nd[120] = "";
-      if (a->needs[0]) { snprintf(nd, sizeof nd, "Needs: %s", a->needs); char f[120]; fit(f, sizeof f, F_BOLD, 15, nd, CWD - 224); text(F_BOLD, 15, f, LM + 224, y, C_NAVY, "lm"); y += 26; }
-      if (a->nand) { const char *w = "Can write to the Wii's internal memory"; float ww = tw(F_BOLD, 14, w) + 20; rrect(LM + 224, y - 12, ww, 26, 0, C_YELLOW); text(F_BOLD, 14, w, LM + 234, y + 1, C_NAVY, "lm"); } }
-    /* buttons */
-    { float y = 374, x = LM; char lb[40]; bool busy = job_state == 1;
-      if (can_open[sel]) {
-          float ow = pill_w("Open", false) + 40;
+    { float y = 326; char nd[120] = "";
+      if (a->needs[0]) { snprintf(nd, sizeof nd, "Needs: %s", a->needs); char f[120]; fit(f, sizeof f, F_BOLD, 15, nd, CWD); text(F_BOLD, 15, f, CX, y, C_NAVY, "mm"); y += 24; }
+      if (a->nand) { const char *w = "Can write to the Wii's internal memory"; float ww = tw(F_BOLD, 14, w) + 20; rrect(CX - ww / 2, y - 11, ww, 24, 0, C_YELLOW); text(F_BOLD, 14, w, CX, y + 1, C_NAVY, "mm"); } }
+    /* buttons, centered as one group */
+    { float y = 374; char lb[40], rec[24]; bool busy = job_state == 1;
+      const char *pl = stt == IS_UPDATE ? (snprintf(lb, sizeof lb, "Update to %s", a->version), lb) : stt == IS_OK ? "Reinstall" : stt == IS_OTHER ? "Install over it" : "Install";
+      const char *src = a->osc ? "Page" : "Source";
+      bool removable = (stt == IS_OK || stt == IS_UPDATE) && inst_version(a->id, rec, sizeof rec);   /* only what Depanneur installed itself */
+      float ow = can_open[sel] ? pill_w("Open", false) + 40 : 0, iw = pill_w(pl, false) + 24;
+      float rw = removable ? pill_w("Remove", false) + 24 : 0, qw = a->source[0] ? pill_w(src, false) + 16 : 0;
+      float x = floorf(CX - (iw + (ow ? ow + 10 : 0) + (rw ? rw + 10 : 0) + (qw ? qw + 10 : 0)) / 2);
+      if (ow) {
           if (pill(x, y, ow, 40, "Open", -1, 1) && !busy) {
               char err[80] = "";
               if (launch_load(app_drive, a->folder, err, sizeof err)) { open_app = true; running = false; } else say(err);
               sfx_note(SFX_SELECT); return; }
           x += ow + 10;
       }
-      const char *pl = stt == IS_UPDATE ? (snprintf(lb, sizeof lb, "Update to %s", a->version), lb) : stt == IS_OK ? "Reinstall" : stt == IS_OTHER ? "Install over it" : "Install";
-      float w = pill_w(pl, false) + 24;
-      if (pill(x, y, w, 40, pl, -1, can_open[sel] ? 0 : 1) && !busy) { job_start(J_INSTALL, sel, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
-      x += w + 10;
-      char rec[24];             /* only what Depanneur installed itself can be removed */
-      if ((stt == IS_OK || stt == IS_UPDATE) && inst_version(a->id, rec, sizeof rec)) { float rw2 = pill_w("Remove", false) + 24; if (pill(x, y, rw2, 40, "Remove", -1, 0)) { scr = S_CONFIRM; sfx_note(SFX_SELECT); return; } x += rw2 + 10; }
-      if (a->source[0]) { float qw = pill_w(a->osc ? "Page" : "Source", false) + 16; if (pill(RM - qw, y, qw, 40, a->osc ? "Page" : "Source", -1, 0)) { qr_open = true; sfx_note(SFX_PAGE); } } }
+      if (pill(x, y, iw, 40, pl, -1, ow ? 0 : 1) && !busy) { job_start(J_INSTALL, sel, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
+      x += iw + 10;
+      if (rw) { if (pill(x, y, rw, 40, "Remove", -1, 0)) { scr = S_CONFIRM; sfx_note(SFX_SELECT); return; } x += rw + 10; }
+      if (qw && pill(x, y, qw, 40, src, -1, 0)) { qr_open = true; sfx_note(SFX_PAGE); } }
     hint(maxs > 0 ? "A Select   B Back   Up Down Scroll" : "A Select   B Back");
 }
 
