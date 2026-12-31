@@ -12,9 +12,7 @@
 
 #define RELEASE_URL "https://api.github.com/repos/giggles848/Depanneur/releases/latest"
 #define ZIP_NAME    "Depanneur.zip"
-#define SELF_ZIP    CACHE_DIR "/self.zip"
-#define STAGE       CACHE_DIR "/self/"
-#define STAGED_APP  CACHE_DIR "/self/apps/depanneur"
+
 
 bool release_parse(const char *json, size_t len, const char *current, Release *out)
 {
@@ -75,7 +73,8 @@ static bool move_tree(const char *from, const char *to, bool top)
 
 static bool swap_program(void)
 {
-    const char *fresh = STAGED_APP "/boot.dol", *live = ROOT "/boot.dol", *old = ROOT "/boot.dol.old";
+    char fresh[80]; snprintf(fresh, sizeof fresh, "%s/boot.dol", P_STAGED_APP);
+    const char *live = P_BOOT, *old = P_BOOT_OLD;
     struct stat st;
     if (stat(fresh, &st)) return false;
     remove(old);
@@ -89,19 +88,19 @@ int selfupdate_install(const Release *r, volatile int *phase, net_progress_fn dl
                        void (*sha)(long long, long long), void (*unz)(int, int), char *err, size_t errlen)
 {
     *phase = 1;
-    remove(SELF_ZIP);
-    int rc = http_save(r->url, SELF_ZIP, dl, err, errlen);
-    if (rc || net_cancel) { remove(SELF_ZIP); if (rc) return rc; snprintf(err, errlen, "Stopped"); return -404; }
+    remove(P_SELF_ZIP);
+    int rc = http_save(r->url, P_SELF_ZIP, dl, err, errlen);
+    if (rc || net_cancel) { remove(P_SELF_ZIP); if (rc) return rc; snprintf(err, errlen, "Stopped"); return -404; }
     *phase = 2;
-    char h[65]; int s = sha256_file(SELF_ZIP, h, &net_cancel, sha);
-    if (s == -2) { remove(SELF_ZIP); snprintf(err, errlen, "Stopped"); return -404; }
-    if (s) { remove(SELF_ZIP); snprintf(err, errlen, "Cannot read the download from the SD card"); return -401; }
-    if (strcasecmp(h, r->sha)) { remove(SELF_ZIP); snprintf(err, errlen, "The download does not match the checksum on GitHub, so nothing was changed."); return -701; }
+    char h[65]; int s = sha256_file(P_SELF_ZIP, h, &net_cancel, sha);
+    if (s == -2) { remove(P_SELF_ZIP); snprintf(err, errlen, "Stopped"); return -404; }
+    if (s) { remove(P_SELF_ZIP); snprintf(err, errlen, "Cannot read the download from the drive"); return -401; }
+    if (strcasecmp(h, r->sha)) { remove(P_SELF_ZIP); snprintf(err, errlen, "The download does not match the checksum on GitHub, so nothing was changed."); return -701; }
     *phase = 3;
-    mkdirs(STAGE "x");
-    ZipInfo zi; int z = zip_extract(SELF_ZIP, STAGE, NULL, NULL, NULL, unz, &net_cancel, &zi);
-    remove(SELF_ZIP);
+    mkdirs(P_STAGE);
+    ZipInfo zi; int z = zip_extract(P_SELF_ZIP, P_STAGE, NULL, NULL, NULL, unz, &net_cancel, &zi);
+    remove(P_SELF_ZIP);
     if (z) { snprintf(err, errlen, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }
-    if (!move_tree(STAGED_APP, ROOT, true) || !swap_program()) { snprintf(err, errlen, "The new files could not be written to the SD card."); return -401; }
+    if (!move_tree(P_STAGED_APP, P_ROOT, true) || !swap_program()) { snprintf(err, errlen, "The new files could not be written to the drive."); return -401; }
     return 0;
 }

@@ -121,11 +121,11 @@ int repo_parse(const char *json, size_t len, char *err, size_t errlen)
 }
 
 static bool save_copy(const char *json, size_t len, const char *path);
-bool repo_cache_save(const char *json, size_t len) { return save_copy(json, len, CACHE_DIR "/list.json"); }
+bool repo_cache_save(const char *json, size_t len) { return save_copy(json, len, P_LIST); }
 
 bool repo_cache_load(char *err, size_t errlen)
 {
-    FILE *f = fopen(CACHE_DIR "/list.json", "rb"); if (!f) return false;
+    FILE *f = fopen(P_LIST, "rb"); if (!f) return false;
     fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
     if (n <= 0 || n > 1024 * 1024) { fclose(f); return false; }
     char *b = malloc((size_t)n); if (!b) { fclose(f); return false; }
@@ -226,18 +226,18 @@ int repo_add_osc(const char *json, size_t len)
 
 static bool save_copy(const char *json, size_t len, const char *path)
 {
-    FILE *f = fopen(CACHE_DIR "/list.tmp", "wb"); if (!f) return false;
+    FILE *f = fopen(P_LIST_TMP, "wb"); if (!f) return false;
     bool ok = fwrite(json, 1, len, f) == len; ok = fclose(f) == 0 && ok;
-    if (!ok) { remove(CACHE_DIR "/list.tmp"); return false; }
+    if (!ok) { remove(P_LIST_TMP); return false; }
     remove(path);
-    return rename(CACHE_DIR "/list.tmp", path) == 0;
+    return rename(P_LIST_TMP, path) == 0;
 }
 
-bool repo_osc_cache_save(const char *json, size_t len) { return save_copy(json, len, CACHE_DIR "/osc.json"); }
+bool repo_osc_cache_save(const char *json, size_t len) { return save_copy(json, len, P_OSC); }
 
 bool repo_osc_cache_load(void)
 {
-    FILE *f = fopen(CACHE_DIR "/osc.json", "rb"); if (!f) return false;
+    FILE *f = fopen(P_OSC, "rb"); if (!f) return false;
     fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
     if (n <= 0 || n > 2 * 1024 * 1024) { fclose(f); return false; }
     char *b = malloc((size_t)n); if (!b) { fclose(f); return false; }

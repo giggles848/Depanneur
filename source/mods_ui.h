@@ -6,12 +6,13 @@ static bool m_qr, m_found;                                     /* m_found: the g
 static void mods_scan_installed(void)
 {
     in_n = 0;
-    DIR *d = opendir(INST_DIR); if (!d) return;
+    char dir[64]; snprintf(dir, sizeof dir, "%sapps/depanneur/installed", mod_drive());
+    DIR *d = opendir(dir); if (!d) return;
     struct dirent *e;
     while ((e = readdir(d)) && in_n < 64) {
         int id; char tail[8] = "";
         if (sscanf(e->d_name, "gbmod-%d.%4s", &id, tail) != 2 || strcasecmp(tail, "txt")) continue;
-        char p[400], ln[260]; snprintf(p, sizeof p, "%s/%s", INST_DIR, e->d_name);
+        char p[400], ln[260]; snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
         FILE *f = fopen(p, "r"); if (!f) continue;
         in_id[in_n] = id; snprintf(in_name[in_n], sizeof in_name[0], "Mod %d", id);
         while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "name ", 5)) { ln[strcspn(ln, "\r\n")] = 0; snprintf(in_name[in_n], sizeof in_name[0], "%.63s", ln + 5); break; }

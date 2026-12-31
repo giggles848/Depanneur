@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "repo.h"
 
-/* One small text file per installed app (ROOT/installed/<id>.txt) lists the version and every file and folder the
+/* One small text file per installed app (apps/depanneur/installed/<id>.txt, on the same drive as the app) lists the version and every file and folder the
    package created, so an app can be removed again and an update can clean up files the new version no longer has. */
 enum { IS_NONE, IS_OTHER, IS_OK, IS_UPDATE };
 

@@ -1,6 +1,6 @@
 /* The Mods screens' downloads. They run on the job thread. Included once by main.c. */
 #define MOD_MAX 300
-#define MOD_PKG CACHE_DIR "/mod.bin"
+#define MOD_PKG P_MOD_PKG
 
 static int m_game; static char m_gname[64]; static bool m_all;
 static GbMod m_list[MOD_MAX]; static int m_n, m_next_page = 1, m_page; static bool m_more;
@@ -92,13 +92,13 @@ static int mods_install_job(void)
     job_phase = 2; job_got = 0; job_total = -1;
     char h[65]; int r = md5_file(MOD_PKG, h, &net_cancel, sha_prog);
     if (r == -2) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Stopped"); return -404; }
-    if (r) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Cannot read the download from the SD card"); return -401; }
+    if (r) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Cannot read the download from the drive"); return -401; }
     if (strcmp(h, m_file.md5)) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "The download does not match GameBanana's checksum, so nothing was installed."); return -701; }
     job_phase = 3; job_df = 0; job_tf = 0;
     static App a; mod_app(&a);
     InstTx *tx = inst_begin(&a);
-    if (!tx) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Cannot write to the SD card"); return -401; }
-    ZipInfo zi; r = modx_extract(MOD_PKG, SD_ROOT, inst_foreign, inst_log, tx, unz_prog, &net_cancel, &zi);
+    if (!tx) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Cannot write to the drive"); return -401; }
+    ZipInfo zi; r = modx_extract(MOD_PKG, mod_drive(), inst_foreign, inst_log, tx, unz_prog, &net_cancel, &zi);
     remove(MOD_PKG);
     if (r) { inst_undo(tx); snprintf(job_err, sizeof job_err, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }
     if (!inst_commit(tx, &a, job_err, sizeof job_err)) return -401;
