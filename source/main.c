@@ -1,6 +1,6 @@
 #define _GNU_SOURCE 1
-/* Depanneur: a store for Wii homebrew. It reads an app list that you write yourself and installs the packages
-   in it to the SD card. See repo/README.md for the list format. */
+/* Depanneur: a store for Wii homebrew. It installs apps from its own list and from Open Shop Channel to the
+   SD card, and Riivolution mods from GameBanana. See repo/README.md for the list format. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

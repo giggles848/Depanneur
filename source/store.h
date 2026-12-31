@@ -4,7 +4,7 @@
 #include <stddef.h>
 
 /* Everything Depanneur saves lives on the SD card under apps/depanneur. Nothing about you is sent anywhere:
-   the only requests are for the newest release, the app list, the icons and the packages you pick. */
+   the requests are for the newest release, the app lists, icons, and the apps and mods you look at or pick. */
 #ifndef SD_ROOT
 #define SD_ROOT "sd:/"
 #endif

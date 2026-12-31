@@ -53,25 +53,15 @@ extern const unsigned char sfx_toggle_2_raw[]; extern const unsigned int sfx_tog
 extern const unsigned char sfx_toggle_3_raw[]; extern const unsigned int sfx_toggle_3_raw_size;
 extern const unsigned char theme_ogg[]; extern const unsigned int theme_ogg_size;
 extern const unsigned char title_logo_png[]; extern const unsigned int title_logo_png_size;
-extern const unsigned char wii_a_png[]; extern const unsigned int wii_a_png_size;
 extern const unsigned char wii_a_l_png[]; extern const unsigned int wii_a_l_png_size;
-extern const unsigned char wii_b_png[]; extern const unsigned int wii_b_png_size;
 extern const unsigned char wii_b_l_png[]; extern const unsigned int wii_b_l_png_size;
-extern const unsigned char wii_down_png[]; extern const unsigned int wii_down_png_size;
 extern const unsigned char wii_down_l_png[]; extern const unsigned int wii_down_l_png_size;
-extern const unsigned char wii_dpad_png[]; extern const unsigned int wii_dpad_png_size;
 extern const unsigned char wii_dpad_l_png[]; extern const unsigned int wii_dpad_l_png_size;
-extern const unsigned char wii_home_png[]; extern const unsigned int wii_home_png_size;
 extern const unsigned char wii_home_l_png[]; extern const unsigned int wii_home_l_png_size;
-extern const unsigned char wii_left_png[]; extern const unsigned int wii_left_png_size;
 extern const unsigned char wii_left_l_png[]; extern const unsigned int wii_left_l_png_size;
-extern const unsigned char wii_minus_png[]; extern const unsigned int wii_minus_png_size;
 extern const unsigned char wii_minus_l_png[]; extern const unsigned int wii_minus_l_png_size;
-extern const unsigned char wii_plus_png[]; extern const unsigned int wii_plus_png_size;
 extern const unsigned char wii_plus_l_png[]; extern const unsigned int wii_plus_l_png_size;
-extern const unsigned char wii_right_png[]; extern const unsigned int wii_right_png_size;
 extern const unsigned char wii_right_l_png[]; extern const unsigned int wii_right_l_png_size;
-extern const unsigned char wii_up_png[]; extern const unsigned int wii_up_png_size;
 extern const unsigned char wii_up_l_png[]; extern const unsigned int wii_up_l_png_size;
 
 #endif
