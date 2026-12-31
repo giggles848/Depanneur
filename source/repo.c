@@ -196,6 +196,7 @@ int repo_add_osc(const char *json, size_t len)
         }
         if (skip) continue;
         a->osc = true;
+        a->downloads = a->osc_downloads = (int)json_integer_value(json_object_get(e, "downloads"));     /* Open Shop Channel counts its own */
         snprintf(a->folder, sizeof a->folder, "%s", a->id);
         jstr(e, "author", a->author, sizeof a->author); jstr(e, "version", a->version, sizeof a->version);
         jstr(e, "category", a->category, sizeof a->category);

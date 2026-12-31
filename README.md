@@ -15,7 +15,7 @@ An app store for Wii homebrew. It installs, updates and removes apps from its ow
 
 ## Ratings and downloads
 
-Each app page shows how many Wiis installed it and its average rating. You can give 1 to 5 stars once the app is installed.
+Each app page shows a download count and the average rating. The count is how many Wiis installed it through Depanneur. For Open Shop Channel apps, the Open Shop's own count is added to that. You can give 1 to 5 stars once the app is installed.
 
 The shop sends the app's name, your stars and a random number it makes for your Wii (`apps/depanneur/id.txt`). Nothing else is saved. The server code is in [`server`](server).
 

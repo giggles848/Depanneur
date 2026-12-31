@@ -21,7 +21,7 @@ typedef struct {
     char md5[33];           /* used in place of sha for Open Shop Channel apps */
     char dirs[1024];         /* folders to create after unpacking, one per line, no leading slash */
     bool osc;               /* from Open Shop Channel */
-    int downloads, votes, stars;   /* from the counting server: stars is the total of all ratings */
+    int downloads, osc_downloads, votes, stars;   /* from the counting server (stars is the total of all ratings); downloads for Open Shop apps come from their list */
 } App;
 
 extern App *apps;

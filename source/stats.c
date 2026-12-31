@@ -29,7 +29,7 @@ void stats_apply(const char *json, size_t len)
     if (json_is_object(all)) {
         for (int i = 0; i < napps; i++) {
             json_t *v = json_object_get(all, apps[i].id);                 /* [downloads, ratings, star total] */
-            apps[i].downloads = (int)json_integer_value(json_array_get(v, 0));
+            apps[i].downloads = apps[i].osc_downloads + (int)json_integer_value(json_array_get(v, 0));
             apps[i].votes = (int)json_integer_value(json_array_get(v, 1));
             apps[i].stars = (int)json_integer_value(json_array_get(v, 2));
         }

@@ -752,7 +752,10 @@ static void fact_row(float y, int n, const char *const *lab, const char *const *
 /* One line under the picture: the average rating and download count. Once the app is installed the stars can be pressed. */
 static void rating_row(const App *a, float y, bool can_rate)
 {
-    if (!stats_known()) return;
+    if (!stats_known()) {                  /* no answer from the counting server: Open Shop apps still have their count */
+        if (a->osc) { char d[40]; snprintf(d, sizeof d, "%d download%s", a->downloads, a->downloads == 1 ? "" : "s"); text(F_SEMI, 13, d, CX, y, C_GREY, "mm"); }
+        return;
+    }
     char t[80], avg[40] = "No ratings yet";
     if (a->votes > 0) { int tenths = (a->stars * 10 + a->votes / 2) / a->votes; snprintf(avg, sizeof avg, "%d.%d of 5 from %d", tenths / 10, tenths % 10, a->votes); }
     snprintf(t, sizeof t, "%s,  %d download%s", avg, a->downloads, a->downloads == 1 ? "" : "s");
