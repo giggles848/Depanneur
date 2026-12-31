@@ -20,6 +20,7 @@ typedef void (*zip_prog_fn)(int done, int total);
 /* root must end with a slash. folder (may be NULL) is the app's folder name below apps/. When a zip has nothing under
    apps/ at its top, it is used to find the app inside: W/apps/... loses the W, W/folder/boot.dol goes to apps/folder/, and so does W/boot.dol.
    Returns 0 on success. *cancel (may be NULL) stops the work when it turns non-zero. */
+extern int zip_theme;            /* set while a Homebrew Channel theme is unpacked */
 int zip_extract(const char *zip_path, const char *root, const char *folder, zip_log_fn log, void *ctx, zip_prog_fn prog, volatile int *cancel, ZipInfo *info);
 
 /* Is this a name zip_extract would accept? Writes the cleaned version (forward slashes) to out. */

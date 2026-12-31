@@ -23,6 +23,8 @@ static int fail(ZipInfo *i, const char *msg, const char *detail)
     return -1;
 }
 
+int zip_theme;
+
 int zip_name_ok(const char *in, char *out, size_t outlen)
 {
     size_t n = strlen(in), o = 0;
@@ -165,7 +167,20 @@ int zip_extract(const char *zip_path, const char *root, const char *folder, zip_
     if (nfiles == 0) { fail(info, "The zip file has no files in it", NULL); goto done; }
 
     char strip[MAX_NAME + 8], add[80];
-    find_layout(ent, count, folder, strip, sizeof strip, add, sizeof add);
+    if (zip_theme) {
+        /* A Homebrew Channel theme: theme.zip and the two files that sit beside it go into the app's folder. */
+        int at = -1;
+        for (unsigned i = 0; i < count && at < 0; i++) { const char *s = strrchr(ent[i].name, '/'); if (!ent[i].skip && !ent[i].is_dir && !strcasecmp(s ? s + 1 : ent[i].name, "theme.zip")) at = (int)i; }
+        if (at < 0) { fail(info, "There is no theme.zip in this file", NULL); goto done; }
+        size_t dl = strlen(ent[at].name) - 9;
+        for (unsigned i = 0; i < count; i++) {
+            Ent *z = &ent[i];
+            const char *rest = !z->skip && !z->is_dir && !strncasecmp(z->name, ent[at].name, dl) ? z->name + dl : "";
+            if (strcasecmp(rest, "theme.zip") && strcasecmp(rest, "meta.xml") && strcasecmp(rest, "icon.png")) z->skip = 1;
+        }
+        snprintf(strip, sizeof strip, "%.*s", (int)dl, ent[at].name);
+        snprintf(add, sizeof add, "apps/%s/", folder);
+    } else find_layout(ent, count, folder, strip, sizeof strip, add, sizeof add);
     if (strip[0] || add[0]) {
         size_t sl = strlen(strip);
         nfiles = 0;
