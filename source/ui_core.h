@@ -69,7 +69,7 @@ static void fit(char *out, size_t cap, int f, int sz, const char *s, float maxw)
     }
 }
 
-typedef struct { u32 hash; u8 f, sz; char *s; GRRLIB_texImg *tex; int w, h, asc; } TEnt;
+typedef struct { u32 hash; u8 f, sz; char *s; GRRLIB_texImg *tex; int w, h, asc;  int over; } TEnt;
 #define MAXT 420
 static TEnt tcache[MAXT];
 static int ntc = 0;
@@ -99,14 +99,16 @@ static TEnt *tget(int f, int sz, const char *s)
     int asc = (face->size->metrics.ascender + 63) >> 6;
     int desc = (-face->size->metrics.descender + 63) >> 6;
     int width = (int)tw(f, sz, s) + 10;
-    int bw = (width + 3) & ~3, bh = ((asc + desc + 2) + 3) & ~3;
+    int over = 0;                              /* accents on capitals can stand taller than the font says */
+    for (const char *p = s; *p; p++) { const Glyph *g = get_glyph(f, sz, (unsigned char)*p); if (g->top - asc > over) over = g->top - asc; }
+    int bw = (width + 3) & ~3, bh = ((over + asc + desc + 2) + 3) & ~3;
     GRRLIB_texImg *t = GRRLIB_CreateEmptyTexture(bw, bh);
     if (!t) return NULL;
     for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) GRRLIB_SetPixelTotexImg(x, y, t, 0xFFFFFF00);
     int pen = 3;
     for (const char *p = s; *p; p++) {
         const Glyph *g = get_glyph(f, sz, (unsigned char)*p);
-        int gx = pen + g->left, gy = asc - g->top;
+        int gx = pen + g->left, gy = over + asc - g->top;
         for (int r = 0; r < g->h; r++)
             for (int c = 0; c < g->w; c++) {
                 int px = gx + c, py = gy + r;
@@ -118,7 +120,7 @@ static TEnt *tget(int f, int sz, const char *s)
     }
     GRRLIB_FlushTex(t);
     TEnt *e = &tcache[ntc++];
-    e->hash = h; e->f = f; e->sz = sz; e->s = strdup(s); e->tex = t; e->w = pen; e->h = asc + desc; e->asc = asc;
+    e->hash = h; e->f = f; e->sz = sz; e->s = strdup(s); e->tex = t; e->w = pen; e->h = asc + desc; e->asc = asc; e->over = over;
     return e;
 }
 
@@ -185,7 +187,7 @@ static void text(int f, int sz, const char *s, float x, float y, u32 col, const 
     float dx = x, dy = y;
     if (anchor[0] == 'm') dx -= e->w / 2.0f; else if (anchor[0] == 'r') dx -= e->w;
     if (anchor[1] == 'm') dy -= e->h / 2.0f; else if (anchor[1] == 's') dy -= e->asc;
-    GRRLIB_DrawImg(floorf(X(dx) - 1), floorf(dy), e->tex, 0, 1, 1, col);
+    GRRLIB_DrawImg(floorf(X(dx) - 1), floorf(dy) - e->over, e->tex, 0, 1, 1, col);
 }
 
 /* ------------------------------------------------------------------ input */
