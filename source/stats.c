@@ -66,7 +66,22 @@ static int post(const char *path, const char *app, int stars)
     return r;
 }
 
-void stats_installed(const char *app) { post("/install", app, 0); }
+/* Installs waiting to be reported. The job thread adds them and the picture thread sends them. */
+#define QUEUE 64
+static char queue[QUEUE][40]; static volatile unsigned q_in, q_out;
+void stats_installed(const char *app)
+{
+    if (q_in - q_out >= QUEUE) return;
+    snprintf(queue[q_in % QUEUE], sizeof queue[0], "%s", app);
+    q_in++;
+}
+bool stats_pending(void) { return q_in != q_out; }
+void stats_send_pending(void)
+{
+    if (!stats_pending()) return;
+    post("/install", queue[q_out % QUEUE], 0);
+    q_out++;
+}
 int stats_rate(const char *app, int stars) { return post("/rate", app, stars); }
 
 /* ratings.txt holds one "app stars" line per rating; the last line for an app wins. */

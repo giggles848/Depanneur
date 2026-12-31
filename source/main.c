@@ -220,6 +220,7 @@ static void *icon_thread(void *a)
 {
     (void)a;
     while (th_run) {
+        if (net_up && job_state != 1 && stats_pending()) { stats_send_pending(); continue; }
         th_busy = true;
         if (th_pause) { th_busy = false; usleep(20000); continue; }
         int pick = -1;
@@ -458,9 +459,19 @@ static void boot_step(void)
 
 static bool kb_games;                                  /* the keyboard is asking for a game name */
 static void mods_job_done(void);
+/* Called the moment a job ends, before the slower work of redrawing lists, so the sound is not held up. */
+static void job_sound(void)
+{
+    if (booting || cancelled || job_kind == J_RATE) return;          /* the start-up check stays quiet */
+    bool browsing = job_kind == J_GAMES || job_kind == J_MODLIST || job_kind == J_MODINFO;
+    if (browsing && !job_rc) return;                                 /* looking through mods only sounds when something fails */
+    sfx_waiting(false);
+    sfx_done();
+}
 static void job_finish(void)
 {
     LWP_JoinThread(jthr, NULL); jthr_live = false; job_state = 0;
+    job_sound();
     if (booting) { boot_step(); return; }
     if (job_kind == J_LIST) {
         if (job_rc == 0 && g_body) {
@@ -1187,14 +1198,7 @@ int main(int argc, char **argv)
         case S_MGAMES: s_mgames(); break; case S_MLIST: s_mlist(); break; case S_MOD: s_mod(); break; case S_MINST: s_minst(); break; case S_MCONFIRM: s_mconfirm(); break;
         }
         if (modal) { reg_base[reg_cur] = reg_n[reg_cur]; clickA = saveA; pressed = saveP & ~WPAD_BUTTON_HOME; overlay(); if (pressed & WPAD_BUTTON_B) { if (exit_confirm) exit_confirm = false; else menu_open = false; } }
-        /* the loading sound follows the running job; sending a rating is quiet */
-        { static bool was_waiting; bool waiting = job_state != 0 && job_kind != J_RATE;
-          sfx_waiting(waiting);
-          /* looking through mods only gets the finished sound when something goes wrong */
-          bool browsing = job_kind == J_GAMES || job_kind == J_MODLIST || job_kind == J_MODINFO;
-          /* the title screen only appears here when the start-up check has just ended, which stays quiet */
-          if (was_waiting && !waiting && !cancelled && scr != S_TITLE && (!browsing || scr == S_ERROR)) sfx_done();
-          was_waiting = waiting; }
+        sfx_waiting(job_state != 0 && job_kind != J_RATE);       /* the loading sound follows the running job; sending a rating is quiet */
         if (sfx_kind >= 0 && set_clicks) sfx_play(sfx_kind);
         sfx_kind = -1; sfx_explicit = false;
         if (scr != last_scr) { if (last_scr >= 0) fade_t = 7; last_scr = scr; }
@@ -1222,6 +1226,7 @@ int main(int argc, char **argv)
     }
     for (int c = 0; c < WPAD_MAX_WIIMOTES; c++) WPAD_Rumble(c, 0);
     music_stop(); audio_shutdown();
+    for (int i = 0; i < 300 && net_up && th_run && stats_pending(); i++) usleep(10000);     /* give an install report a moment to go out */
     net_cancel = 1; th_run = false;
     for (int i = 0; i < 300 && (th_busy || job_state == 1); i++) usleep(10000);     /* up to 3 seconds for background work to stop */
     WPAD_Shutdown();        /* no more remote input may arrive while memory is being freed */
