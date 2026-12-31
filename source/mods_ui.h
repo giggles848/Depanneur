@@ -40,16 +40,39 @@ static void mods_open_mod(const GbMod *m, int back)
     mods_start(J_MODINFO);
 }
 
-/* One row of a list; true when it is picked. */
-static bool mrow(int r, const char *label, const char *right)
+/* The Mods tab lays out like the app tabs: rows on the left, and on the right whatever is pointed at. */
+static int m_peek;
+/* One row; true when it is picked. */
+static bool mrow(int r, float y, int icon, const char *label, const char *right)
 {
-    float y = 92 + r * 44;
-    bool hv = hit(LM, y, CWD, 42);
-    if (hv) rrect(LM, y, CWD, 40, 0, C_NAVY); else rrect(LM, y + 40, CWD, 2, 0, C_PALE);
+    float w = floorf(CWD * 0.62f);
+    if (hit(LM, y, w, 40)) m_peek = r;
+    bool on = r == m_peek;
+    if (on) rrect(LM, y, w, 38, 0, C_NAVY); else rrect(LM, y + 38, w, 2, 0, C_PALE);
+    icon_c(icon, LM + 28, y + 19, 24, on ? C_WHITE : C_DEEP, 0);
     float rw = 0; char f[80];
-    if (right && right[0]) { fit(f, sizeof f, F_SEMI, 13, right, 170); rw = tw(F_SEMI, 13, f) + 16; text(F_SEMI, 13, f, RM - 10, y + 21, hv ? C_WHITE : C_GREY, "rm"); }
-    fit(f, sizeof f, F_BOLD, 16, label, CWD - 24 - rw); text(F_BOLD, 16, f, LM + 12, y + 21, hv ? C_WHITE : C_NAVY, "lm");
-    return click(LM, y, CWD, 42);
+    if (right && right[0]) { rw = tw(F_SEMI, 13, right) + 16; text(F_SEMI, 13, right, LM + w - 10, y + 20, on ? C_WHITE : C_GREY, "rm"); }
+    fit(f, sizeof f, F_BOLD, 16, label, w - 66 - rw); text(F_BOLD, 16, f, LM + 56, y + 20, on ? C_WHITE : C_NAVY, "lm");
+    return click(LM, y, w, 40);
+}
+static void mside(float top, int icon, const char *title, const char *sub)
+{
+    float x = LM + floorf(CWD * 0.62f) + 22, w = RM - x, y = top + 92;
+    rrect(x, top, w, 68, 0, C_PALE); icon_c(icon, x + w / 2, top + 34, 40, C_DEEP, 0);
+    char lines[3][80]; int n = wrap_lines(lines, 3, F_BOLD, 18, title, w);
+    for (int i = 0; i < n; i++, y += 22) { char f[60]; fit(f, sizeof f, F_BOLD, 18, lines[i], w); text(F_BOLD, 18, f, x, y, C_NAVY, "lm"); }
+    if (sub && sub[0]) { char f[60]; fit(f, sizeof f, F_SEMI, 13, sub, w); text(F_SEMI, 13, f, x, y, C_GREY, "lm"); }
+}
+/* A heading under the tabs, with a way back. */
+static bool msub(const char *title)
+{
+    char f[80]; fit(f, sizeof f, F_BOLD, 18, title, CWD * 0.5f); text(F_BOLD, 18, f, LM, 144, C_NAVY, "lm");
+    float w = pill_w("Back", false);
+    return pill(RM - w, 130, w, 28, "Back", -1, 0);
+}
+static void mempty(const char *l1, const char *l2)
+{
+    text(F_BOLD, 24, l1, CX, l2 ? 260 : 276, C_NAVY, "mm"); if (l2) text(F_SEMI, 15, l2, CX, 292, C_GREY, "mm");
 }
 /* Page arrows and the button hints along the bottom. */
 static void mfooter(int *pg, int pages, bool more)
@@ -70,41 +93,48 @@ static void mfooter(int *pg, int pages, bool more)
 #define M_ROWS 7
 static void s_mgames(void)
 {
-    bool bk = false; topbar(m_found ? "Games found" : "Mods", &bk);
-    if (bk || (pressed & WPAD_BUTTON_B)) { if (m_found) { m_found = false; g_page = 0; } else scr = S_STORE; sfx_note(SFX_BACK); return; }
-    int extra = m_found ? 0 : 2, total = m_found ? g_n : GB_NGAMES + extra;
-    int pages = total ? (total + M_ROWS - 1) / M_ROWS : 1;
+    aisle = A_MODS; if (store_top()) return;
+    float top = 134; int rows = M_ROWS;
+    bool back = m_found && msub("Games found");
+    if (m_found) { top = 170; rows = M_ROWS - 1; }
+    if (back || (pressed & WPAD_BUTTON_B)) { if (m_found) { m_found = false; g_page = 0; } else set_aisle(A_ALL), scr = S_STORE; sfx_note(SFX_BACK); return; }
+    int extra = m_found ? 0 : 1, total = m_found ? g_n : GB_NGAMES + extra;
+    int pages = total ? (total + rows - 1) / rows : 1;
     if (g_page >= pages) g_page = pages - 1;
-    for (int r = 0; r < M_ROWS && g_page * M_ROWS + r < total; r++) {
-        int i = g_page * M_ROWS + r;
-        if (m_found) { if (mrow(r, g_names[i], NULL)) { sfx_note(SFX_SELECT); mods_open_game(g_ids[i], g_names[i]); return; } }
-        else if (i == 0) { char c[24]; snprintf(c, sizeof c, "%d", in_n); if (mrow(r, "Installed mods", c)) { sfx_note(SFX_SELECT); in_page = 0; scr = S_MINST; return; } }
-        else if (i == 1) { if (mrow(r, "Find another game", NULL)) { sfx_note(SFX_PAGE); kb_games = true; kb_open(S_MGAMES); kb_buf[0] = 0; return; } }
-        else if (mrow(r, GB_GAMES[i - extra].name, NULL)) { sfx_note(SFX_SELECT); mods_open_game(GB_GAMES[i - extra].id, GB_GAMES[i - extra].name); return; }
+    int shown = total - g_page * rows; if (shown > rows) shown = rows;
+    if (m_peek >= shown) m_peek = 0;
+    for (int r = 0; r < shown; r++) {
+        int i = g_page * rows + r; float y = top + r * 40;
+        if (!m_found && i == 0) { char c[24]; snprintf(c, sizeof c, "%d", in_n); if (mrow(r, y, I_DOWN, "Installed mods", c)) { sfx_note(SFX_SELECT); in_page = 0; m_peek = 0; scr = S_MINST; return; } continue; }
+        const char *name = m_found ? g_names[i] : GB_GAMES[i - extra].name;
+        if (mrow(r, y, I_GAME, name, NULL)) { sfx_note(SFX_SELECT); m_peek = 0; mods_open_game(m_found ? g_ids[i] : GB_GAMES[i - extra].id, name); return; }
     }
-    if (m_found && !total) { text(F_BOLD, 24, "No game by that name", CX, 260, C_NAVY, "mm"); text(F_SEMI, 15, "Try a shorter name.", CX, 292, C_GREY, "mm"); }
+    if (shown > 0) {
+        int i = g_page * rows + m_peek;
+        if (!m_found && i == 0) { char c[32]; snprintf(c, sizeof c, "%d on this card", in_n); mside(top, I_DOWN, "Installed mods", c); }
+        else mside(top, I_GAME, m_found ? g_names[i] : GB_GAMES[i - extra].name, "Mods from GameBanana");
+    } else mempty("No game by that name", "Try a shorter name.");
     mfooter(&g_page, pages, false);
 }
 
 static void s_mlist(void)
 {
-    bool bk = false; topbar(m_gname, &bk);
-    if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_MGAMES; sfx_note(SFX_BACK); return; }
+    aisle = A_MODS; if (store_top()) return;
+    bool back = msub(m_gname);
+    if (back || (pressed & WPAD_BUTTON_B)) { scr = S_MGAMES; m_peek = 0; sfx_note(SFX_BACK); return; }
     /* what the list holds: GameBanana's search for Riivolution packs, or every mod of the game */
     { const char *b = m_all ? "Riivolution only" : "Show all"; float w = pill_w(b, false);
-      if (pill(CX - w / 2, 80, w, 28, b, -1, 0) || (pressed & WPAD_BUTTON_1)) { m_all = !m_all; m_n = 0; m_next_page = 1; m_page = 0; m_more = false; sfx_note(SFX_TOGGLE); mods_start(J_MODLIST); return; } }
+      if (pill(RM - pill_w("Back", false) - 10 - w, 130, w, 28, b, -1, 0) || (pressed & WPAD_BUTTON_1)) { m_all = !m_all; m_n = 0; m_next_page = 1; m_page = 0; m_more = false; sfx_note(SFX_TOGGLE); mods_start(J_MODLIST); return; } }
     int rows = 6, pages = m_n ? (m_n + rows - 1) / rows : 1;
     if (m_page >= pages) m_page = pages - 1;
-    for (int r = 0; r < rows && m_page * rows + r < m_n; r++) {
+    int shown = m_n - m_page * rows; if (shown > rows) shown = rows;
+    if (m_peek >= shown) m_peek = 0;
+    for (int r = 0; r < shown; r++) {
         const GbMod *m = &m_list[m_page * rows + r];
-        float y = 118 + r * 44; bool hv = hit(LM, y, CWD, 42);
-        if (hv) rrect(LM, y, CWD, 40, 0, C_NAVY); else rrect(LM, y + 40, CWD, 2, 0, C_PALE);
-        char f[96], by[48]; fit(by, sizeof by, F_SEMI, 13, m->author, 150);
-        text(F_SEMI, 13, by, RM - 10, y + 21, hv ? C_WHITE : C_GREY, "rm");
-        fit(f, sizeof f, F_BOLD, 16, m->name, CWD - 40 - tw(F_SEMI, 13, by)); text(F_BOLD, 16, f, LM + 12, y + 21, hv ? C_WHITE : C_NAVY, "lm");
-        if (click(LM, y, CWD, 42)) { sfx_note(SFX_SELECT); mods_open_mod(m, S_MLIST); return; }
+        if (mrow(r, 170 + r * 40, I_WRENCH, m->name, NULL)) { sfx_note(SFX_SELECT); mods_open_mod(m, S_MLIST); return; }
     }
-    if (!m_n) { text(F_BOLD, 24, "No mods found", CX, 254, C_NAVY, "mm"); }
+    if (shown > 0) { const GbMod *m = &m_list[m_page * rows + m_peek]; mside(170, I_WRENCH, m->name, m->author); }
+    else mempty("No mods found", NULL);
     bool was_last = m_page == pages - 1;
     mfooter(&m_page, pages, m_more);
     /* the next answer is fetched when + is pressed on the last page */
@@ -115,15 +145,19 @@ static void s_mlist(void)
 
 static void s_minst(void)
 {
-    bool bk = false; topbar("Installed mods", &bk);
-    if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_MGAMES; sfx_note(SFX_BACK); return; }
-    int pages = in_n ? (in_n + M_ROWS - 1) / M_ROWS : 1;
+    aisle = A_MODS; if (store_top()) return;
+    bool back = msub("Installed mods");
+    if (back || (pressed & WPAD_BUTTON_B)) { scr = S_MGAMES; m_peek = 0; sfx_note(SFX_BACK); return; }
+    int rows = M_ROWS - 1, pages = in_n ? (in_n + rows - 1) / rows : 1;
     if (in_page >= pages) in_page = pages - 1;
-    for (int r = 0; r < M_ROWS && in_page * M_ROWS + r < in_n; r++) {
-        int i = in_page * M_ROWS + r;
-        if (mrow(r, in_name[i], NULL)) { GbMod m; memset(&m, 0, sizeof m); m.id = in_id[i]; snprintf(m.name, sizeof m.name, "%s", in_name[i]); sfx_note(SFX_SELECT); mods_open_mod(&m, S_MINST); return; }
+    int shown = in_n - in_page * rows; if (shown > rows) shown = rows;
+    if (m_peek >= shown) m_peek = 0;
+    for (int r = 0; r < shown; r++) {
+        int i = in_page * rows + r;
+        if (mrow(r, 170 + r * 40, I_WRENCH, in_name[i], NULL)) { GbMod m; memset(&m, 0, sizeof m); m.id = in_id[i]; snprintf(m.name, sizeof m.name, "%s", in_name[i]); sfx_note(SFX_SELECT); mods_open_mod(&m, S_MINST); return; }
     }
-    if (!in_n) { text(F_BOLD, 24, "Nothing installed", CX, 254, C_NAVY, "mm"); }
+    if (shown > 0) mside(170, I_WRENCH, in_name[in_page * rows + m_peek], "Installed");
+    else mempty("Nothing installed", NULL);
     mfooter(&in_page, pages, false);
 }
 

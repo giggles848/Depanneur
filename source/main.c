@@ -179,7 +179,7 @@ static bool can_open[MAX_APPS];                        /* installed and has a bo
 static int n_upd, n_inst;
 static long long room = -1; static char room_on;        /* free bytes on the app drive, asked again after each job */
 static int view[MAX_APPS], nview, page, aisle, rail_off;
-enum { A_ALL, A_NEW, A_UPDATES, A_INSTALLED, A_FAVS, A_QUEUE, A_CATS };          /* the tabs; categories follow */
+enum { A_ALL, A_NEW, A_UPDATES, A_INSTALLED, A_FAVS, A_QUEUE, A_MODS, A_CATS };          /* the tabs; categories follow */
 #define NEW_COUNT 14                                            /* the New tab: the most recently added or updated */
 static char query[40] = "";
 static char cats[12][24]; static int ncats, cat_n[12];
@@ -628,6 +628,7 @@ static void aisle_label(int a, char *out, size_t n, int *count)
     else if (a == A_INSTALLED) { snprintf(out, n, "Installed"); *count = n_inst; }
     else if (a == A_FAVS) { snprintf(out, n, "Favorites"); *count = list_count(&favs); }
     else if (a == A_QUEUE) { snprintf(out, n, "Queue"); *count = list_count(&queue); }
+    else if (a == A_MODS) { snprintf(out, n, "Mods"); *count = 0; }
     else { snprintf(out, n, "%s", cats[a - A_CATS]); *count = cat_n[a - A_CATS]; }
 }
 
@@ -670,35 +671,43 @@ static void side_panel(float x, float w)
     char f[80]; fit(f, sizeof f, F_SEMI, 13, info, w); text(F_SEMI, 13, f, x, 406, C_GREY, "lm");
 }
 
-static void s_store(void)
+/* The header and the row of tabs, shared by the app lists and the Mods tab. True when a press moved somewhere
+   else, so the caller stops drawing. */
+static bool store_top(void)
 {
+    bool mods = aisle == A_MODS;
     /* header: name, then the commands */
     band(-my - 4, my + 88, C_BLUE);
     logo("D\xC9PANNEUR", LM - 2, 44, 30);
     float cx = RM + 10;
-    { float w = pill_w("Settings", false) - 14; cx -= w; if (pill(cx, 28, w, 34, "Settings", -1, 2)) { scr = S_SETTINGS; sfx_note(SFX_PAGE); return; } }
+    { float w = pill_w("Settings", false) - 14; cx -= w; if (pill(cx, 28, w, 34, "Settings", -1, 2)) { scr = S_SETTINGS; sfx_note(SFX_PAGE); return true; } }
+    if (!mods) {
     { float w = pill_w("Refresh", false) - 14; cx -= w + 4; if (pill(cx, 28, w, 34, "Refresh", -1, 2) && job_state == 0) { list_offline = false; job_start(J_LIST, 0, true); say("Checking for new apps"); } }
     { static const char *const SORTS[4] = { "A to Z", "Newest", "Popular", "Top rated" }; const char *l = SORTS[set_sort]; float w = pill_w("Top rated", false) - 14; cx -= w + 4;
       if (pill(cx, 28, w, 34, l, -1, 2) || (pressed & WPAD_BUTTON_2)) { set_sort = (set_sort + 1) % 4; settings_save(); page = 0; build_view(); sfx_note(SFX_TOGGLE); } }
-    { char ql[44]; if (query[0]) fit(ql, sizeof ql, F_BOLD, 15, query, 90); else snprintf(ql, sizeof ql, "Search");
+    }
+    if (mods) {
+        float w = tw(F_BOLD, 15, "Search") + 20; cx -= w;
+        if (pill(cx, 28, w, 34, "Search", -1, 2) || (scr != S_MLIST && (pressed & WPAD_BUTTON_1))) { kb_games = true; kb_open(S_MGAMES); kb_buf[0] = 0; sfx_note(SFX_PAGE); return true; }
+    } else { char ql[44]; if (query[0]) fit(ql, sizeof ql, F_BOLD, 15, query, 90); else snprintf(ql, sizeof ql, "Search");
       float w = tw(F_BOLD, 15, ql) + 20 + (query[0] ? 26 : 0); cx -= w + 4;
       if (query[0] && click(cx + w - 26, 28, 26, 34)) { query[0] = 0; page = 0; build_view(); sfx_note(SFX_BACK); }
-      else if (pill(cx, 28, w, 34, ql, -1, 2) || (pressed & WPAD_BUTTON_1)) { kb_open(S_STORE); sfx_note(SFX_PAGE); return; }
+      else if (pill(cx, 28, w, 34, ql, -1, 2) || (pressed & WPAD_BUTTON_1)) { kb_open(S_STORE); sfx_note(SFX_PAGE); return true; }
       if (query[0]) icon_c(I_X, cx + w - 14, 45, 16, C_NAVY, 0); }
 
     /* categories as a row of tabs; arrows appear when they do not all fit */
     band(84, 36, C_NAVY);
-    int na = A_CATS + ncats; if (rail_off >= na) rail_off = na - 1; if (rail_off < 0) rail_off = 0;
+    int na = A_CATS + ncats, was = aisle; if (rail_off >= na) rail_off = na - 1; if (rail_off < 0) rail_off = 0;
     /* Favorites and Queue get a tab only while they have something in them, so the categories keep their room. */
     bool hide[A_CATS] = { 0 }; hide[A_FAVS] = aisle != A_FAVS && !list_count(&favs); hide[A_QUEUE] = aisle != A_QUEUE && !list_count(&queue);
     /* Browsing tabs come first (games lead the categories, then Mods, which has its own screens),
        followed by the tabs about what is on this Wii. */
     static const char *const first_cats[] = { "Games", "Emulators", "Media", "Music", "Utilities" };
-    int ord[A_CATS + 14], ni = 0;                                /* tab numbers in screen order; na stands for Mods */
+    int ord[A_CATS + 14], ni = 0;                                /* tab numbers in screen order */
     ord[ni++] = A_ALL; ord[ni++] = A_NEW;
     for (int k = 0; k < 5; k++) for (int a = A_CATS; a < na; a++) if (!strcasecmp(cats[a - A_CATS], first_cats[k])) ord[ni++] = a;
     for (int a = A_CATS; a < na; a++) { int k = 0; while (k < 5 && strcasecmp(cats[a - A_CATS], first_cats[k])) k++; if (k == 5) ord[ni++] = a; }
-    ord[ni++] = na;
+    ord[ni++] = A_MODS;
     ord[ni++] = A_UPDATES; ord[ni++] = A_INSTALLED;
     if (!hide[A_FAVS]) ord[ni++] = A_FAVS;
     if (!hide[A_QUEUE]) ord[ni++] = A_QUEUE;
@@ -706,7 +715,7 @@ static void s_store(void)
     float left = LM - 24, right = RM + 24, width[A_CATS + 14]; int size = 15, pad = 20; bool more = true;
     for (int f = 0; f < 3 && more; f++) {                        /* use the whole row if the words stay readable */
         float words = 0;
-        for (int i = 0; i < ni; i++) { char lb[40] = "Mods"; int cnt; if (ord[i] != na) aisle_label(ord[i], lb, sizeof lb, &cnt); words += tw(F_BOLD, fits[f].size, lb); }
+        for (int i = 0; i < ni; i++) { char lb[40]; int cnt; aisle_label(ord[i], lb, sizeof lb, &cnt); words += tw(F_BOLD, fits[f].size, lb); }
         if (words + ni * fits[f].pad <= right - left) {
             more = false; size = fits[f].size;
             pad = (int)((right - left - words) / ni); if (pad > 20) pad = 20;   /* share out any spare room */
@@ -714,7 +723,7 @@ static void s_store(void)
     }
     int sel = 0;                                                 /* where the picked tab is */
     for (int i = 0; i < ni; i++) {
-        char lb[40] = "Mods"; int cnt; if (ord[i] != na) aisle_label(ord[i], lb, sizeof lb, &cnt);
+        char lb[40]; int cnt; aisle_label(ord[i], lb, sizeof lb, &cnt);
         width[i] = tw(F_BOLD, size, lb) + pad; if (ord[i] == aisle) sel = i;
     }
 
@@ -742,19 +751,24 @@ static void s_store(void)
     }
     for (int i = rail_off; i < end; i++) {
         int a = ord[i]; float w = width[i];
-        if (a == na) {
-            text(F_BOLD, size, "Mods", tx + w / 2, 103, hit(tx, 84, w, 36) ? C_YELLOW : C_WHITE, "mm");
-            if (click(tx, 84, w, 36)) { mods_scan_installed(); m_found = false; g_page = 0; scr = S_MGAMES; sfx_note(SFX_PAGE); return; }
-        } else {
-            char lb[40]; int cnt; aisle_label(a, lb, sizeof lb, &cnt);
-            bool on = a == aisle, hv = hit(tx, 84, w, 36);
-            if (on) rrect(tx, 90, w, 30, 0, C_WHITE);
-            text(F_BOLD, size, lb, tx + w / 2, 103, on ? C_NAVY : hv ? C_YELLOW : C_WHITE, "mm");
-            if (a == A_UPDATES && n_upd > 0) rrect(tx + w - 8, 94, 6, 6, 0, C_YELLOW);
-            if (click(tx, 84, w, 36)) set_aisle(a);
+        char lb[40]; int cnt; aisle_label(a, lb, sizeof lb, &cnt);
+        bool on = a == aisle, hv = hit(tx, 84, w, 36);
+        if (on) rrect(tx, 90, w, 30, 0, C_WHITE);
+        text(F_BOLD, size, lb, tx + w / 2, 103, on ? C_NAVY : hv ? C_YELLOW : C_WHITE, "mm");
+        if (a == A_UPDATES && n_upd > 0) rrect(tx + w - 8, 94, 6, 6, 0, C_YELLOW);
+        if (click(tx, 84, w, 36)) {
+            set_aisle(a);
+            if (a == A_MODS) { mods_scan_installed(); m_found = false; g_page = 0; scr = S_MGAMES; } else scr = S_STORE;
         }
         tx += w;
     }
+    return aisle != was;
+}
+
+static void s_store(void)
+{
+    if (aisle == A_MODS) { scr = S_MGAMES; return; }
+    if (store_top()) return;
 
     /* the list and the panel for the app pointed at */
     float lw = floorf(CWD * 0.62f), sx = LM + lw + 22;
@@ -942,6 +956,18 @@ static void s_confirm(void)
 /* ------------------------------------------------------------------ busy and error */
 static void s_busy(void)
 {
+    if (job_kind == J_GAMES || job_kind == J_MODLIST) {
+        bool a = clickA; u32 p = pressed; clickA = false; pressed = 0;   /* the tabs wait until the list arrives */
+        aisle = A_MODS; store_top();
+        clickA = a; pressed = p;
+        spinner(CX, 250, C_NAVY, C_WHITE);
+        text(F_BOLD, 16, cancelled ? "Stopping..." : job_kind == J_GAMES ? "Finding games" : "Getting mods", CX, 306, C_NAVY, "mm");
+        footer();
+        if (!cancelled && (pill(CX - 55, 434, 110, 32, "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) {
+            if (m_want >= 0) { m_want = -1; scr = S_MGAMES; return; }
+            cancelled = true; net_cancel = 1; }
+        return;
+    }
     bool files = job_kind == J_INSTALL || job_kind == J_UPDATEALL || job_kind == J_QUEUE || job_kind == J_SELF || job_kind == J_MODGET;
     float h = files ? 300 : 250, y = 212 - h / 2;
     card(CX - 220, y, 440, h);
