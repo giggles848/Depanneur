@@ -28,7 +28,7 @@ static void mix_wait(s16 *o, int frames)
 {
     if (!wait_d) return;
     const u32 full = 4 * 48000, fade = 20 * 48000;
-    int g = wait_time < full ? 512 : wait_time >= full + fade ? 154 : 512 - (int)((u64)(wait_time - full) * 358 / fade);   /* 256 = as recorded */
+    int g = wait_time < full ? 256 : wait_time >= full + fade ? 77 : 256 - (int)((u64)(wait_time - full) * 179 / fade);   /* 256 = as recorded */
     for (int f = 0; f < frames; f++) {
         int gf = wait_stop ? g * (frames - f) / frames : g;            /* ramp to silence, no click */
         o[2 * f] = (s16)clip16(o[2 * f] + ((wait_d[2 * wait_pos] * gf) >> 8));
