@@ -11,7 +11,7 @@ static const HbcTheme HBC_THEMES[] = {
     { "gray", "HBC Gray", "Sonicdude41", thh_gray_png, &thh_gray_png_size,
       "https://wiibrew.org/w/images/7/76/HBC_Gray.zip",
       "87f9611bb58a0537b639275025592557029535845882f058da62c92db76e5237", 67125 },
-    { "darkblack", "Classic Dark Black", "Nicklas64", NULL, NULL,
+    { "darkblack", "Classic Dark Black", "Nicklas64", thh_darkblack_png, &thh_darkblack_png_size,
       "https://wiibrew.org/w/images/9/9e/Classic_Dark_Black_by_Nicklas64.zip",
       "02415e66d3332be1713467fcf203acf9ae78dc2db0cf4176f12ae172a3f0d1ee", 53214 },
     { "vista", "Vista", "Selena", thh_vista_png, &thh_vista_png_size,

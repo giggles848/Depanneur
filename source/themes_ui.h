@@ -55,7 +55,7 @@ static void s_themes(void)
         bool on = r == m_peek;
         if (on) rrect(LM, y, lw, 38, 0, C_NAVY); else rrect(LM, y + 38, lw, 2, 0, C_PALE);
         const Img *im = th_pic(i);
-        if (im) th_draw(im, LM + 36, y + 19, 56, 30); else icon_c(I_HOUSE, LM + 36, y + 19, 24, on ? C_WHITE : C_DEEP, 0);
+        if (im) th_draw(im, LM + 36, y + 19, 56, 30); else if (!on) rrect(LM + 8, y + 4, 56, 30, 0, C_PALE);
         char right[24];
         if (th_installed(i)) snprintf(right, sizeof right, "Installed"); else fmt_size(HBC_THEMES[i].size, right, sizeof right);
         float rw = tw(F_SEMI, 13, right) + 16;
@@ -69,7 +69,7 @@ static void s_themes(void)
         int i = th_order[th_page * TH_ROWS + m_peek];
         float px = LM + lw + 22, w = RM - px, y = 232;
         const Img *im = th_pic(i);
-        if (im) th_draw(im, px + w / 2, 176, w, 76); else { rrect(px, 138, w, 76, 0, C_PALE); icon_c(I_HOUSE, px + w / 2, 176, 40, C_DEEP, 0); }
+        if (im) th_draw(im, px + w / 2, 176, w, 76); else rrect(px, 138, w, 76, 0, C_PALE);
         char l[2][80]; int n = wrap_lines(l, 2, F_BOLD, 18, HBC_THEMES[i].name, w);
         for (int k = 0; k < n; k++, y += 22) text(F_BOLD, 18, l[k], px, y, C_NAVY, "lm");
         char by[60]; fit(by, sizeof by, F_SEMI, 13, HBC_THEMES[i].by, w);
@@ -87,7 +87,7 @@ static void s_theme(void)
     char info[80], sz[24]; fmt_size(HBC_THEMES[i].size, sz, sizeof sz); snprintf(info, sizeof info, "Homebrew Channel theme, %s", sz);
     text(F_SEMI, 14, info, CX, 94, C_GREY, "mm");
     const Img *im = th_pic(i);
-    if (im) th_draw(im, CX, 210, 320, 200); else { rrect(CX - 128, 162, 256, 96, 0, C_PALE); icon_c(I_HOUSE, CX, 210, 48, C_DEEP, 0); }
+    if (im) th_draw(im, CX, 210, 320, 200); else rrect(CX - 128, 162, 256, 96, 0, C_PALE);
     text(F_SEMI, 14, HBC_THEMES[i].by, CX, 336, C_NAVY, "mm");
     bool have = th_installed(i), busy = job_state != 0;
     float w = 180, x = have ? CX - w - 6 : CX - w / 2;

@@ -58,6 +58,7 @@ Libraries from the devkitPro package repository:
   FreeType (FreeType License, licenses/FreeType-FTL.txt), libpng (PNG
   Reference Library License, licenses/libpng.txt), libjpeg-turbo (IJG and
   BSD-style licenses, licenses/libjpeg-turbo.txt), zlib (licenses/zlib.txt),
+  libwebp (BSD 3-clause, copyright Google, licenses/libwebp.txt),
   bzip2 (BSD-style, licenses/bzip2.txt), brotli (MIT, licenses/brotli-MIT.txt),
   Tremor, the integer Ogg Vorbis decoder, and libogg (BSD 3-clause,
   copyright the Xiph.Org Foundation, licenses/xiph.txt).
@@ -117,7 +118,8 @@ Wii Homebrew Cursors by drmr, WiiBrew, LGPL 3 or later. The hand pointer is
   https://wiibrew.org/wiki/User:Drmr
 
 Themes tab: the small pictures of the Homebrew Channel themes are the icons from
-  each theme's own package. They belong to the people named next to each theme
+  each theme's own package. Classic Dark Black has none, so its picture is cut
+  from its preview on WiiBrew. They belong to the people named next to each theme
   and are not covered by this project's license. The themes are downloaded from
   WiiBrew, https://wiibrew.org/wiki/Homebrew_Channel/Themes
 

@@ -23,7 +23,7 @@ static void mods_open_mod(const GbMod *m)
 
 /* The pictures of the mods on screen. The icon thread downloads them; a slot is reused once it is off screen. */
 #define MPIC_N 10
-static struct { int id; char url[128]; Img im; u8 *data; size_t len; volatile int st; int used; } mpic[MPIC_N];   /* st: 1 wanted, 5 loading, 2 bytes ready, 3 ready, 4 none */
+static struct { int id; char url[128]; Img im; u8 *data; size_t len; volatile int st; int used, tries; } mpic[MPIC_N];   /* st: 1 wanted, 5 loading, 2 bytes ready, 3 ready, 4 none */
 static int mpic_clock;
 /* Downloads one wanted picture; false if there is none. Runs on the icon thread. */
 static bool mods_picture_step(void)
@@ -33,7 +33,7 @@ static bool mods_picture_step(void)
         mpic[i].st = 5;
         u8 *buf = NULL; size_t len = 0; char err[80];
         if (http_get(mpic[i].url, 400 * 1024, &buf, &len, NULL, err, sizeof err) == 0 && buf && len > 100) { mpic[i].data = buf; mpic[i].len = len; mpic[i].st = 2; }
-        else { free(buf); mpic[i].st = 4; }
+        else { free(buf); mpic[i].st = ++mpic[i].tries < 3 ? 1 : 4; }
         return true;
     }
     return false;
@@ -50,10 +50,10 @@ static const Img *mpic_get(const GbMod *m)
         at = old;
         if (mpic[at].im.tex) img_free(&mpic[at].im);
         free(mpic[at].data); mpic[at].data = NULL;
-        mpic[at].id = m->id; snprintf(mpic[at].url, sizeof mpic[at].url, "%s", m->thumb); mpic[at].st = 1;
+        mpic[at].id = m->id; mpic[at].tries = 0; snprintf(mpic[at].url, sizeof mpic[at].url, "%s", m->thumb); mpic[at].st = 1;
     }
     mpic[at].used = ++mpic_clock;
-    if (mpic[at].st == 2) { char e[60]; mpic[at].st = img_load(mpic[at].data, mpic[at].len, 220, &mpic[at].im, e, sizeof e) ? 3 : 4; free(mpic[at].data); mpic[at].data = NULL; }
+    if (mpic[at].st == 2) { char e[60]; mpic[at].st = img_load(mpic[at].data, mpic[at].len, 256, &mpic[at].im, e, sizeof e) ? 3 : 4; free(mpic[at].data); mpic[at].data = NULL; }
     return mpic[at].st == 3 ? &mpic[at].im : NULL;
 }
 static void mpic_draw(const Img *im, float cx, float cy, float maxw, float maxh)
@@ -119,7 +119,7 @@ static void s_mlist(void)
         if (on) rrect(LM, y, lw, 38, 0, C_NAVY); else rrect(LM, y + 38, lw, 2, 0, C_PALE);
         const Img *im = mpic_get(m);
         if (im && extra_of(m) && extra_of(m)->dark) rrect(LM + 6, y + 3, 60, 32, 0, C_NAVY);
-        if (im) mpic_draw(im, LM + 36, y + 19, 56, 32); else icon_c(I_WRENCH, LM + 36, y + 19, 22, on ? C_WHITE : C_DEEP, 0);
+        if (im) mpic_draw(im, LM + 36, y + 19, 56, 32); else if (!on) rrect(LM + 8, y + 3, 56, 32, 0, C_PALE);
         char f[80]; fit(f, sizeof f, F_BOLD, 15, m->name, lw - 84); text(F_BOLD, 15, f, LM + 74, y + 12, on ? C_WHITE : C_NAVY, "lm");
         fit(f, sizeof f, F_SEMI, 12, m->game, lw - 84); text(F_SEMI, 12, f, LM + 74, y + 29, on ? C_WHITE : C_GREY, "lm");
         if (click(LM, y, lw, 40)) { sfx_note(SFX_SELECT); mods_open_mod(m); return; }
@@ -129,7 +129,7 @@ static void s_mlist(void)
         float px = LM + lw + 22, w = RM - px, y = 254;
         const Img *im = mpic_get(m);
         if (im && extra_of(m) && extra_of(m)->dark) rrect(px, 134, w, 98, 0, C_NAVY);
-        if (im) mpic_draw(im, px + w / 2, 183, w - 12, 98); else { rrect(px, 134, w, 98, 0, C_PALE); icon_c(I_WRENCH, px + w / 2, 183, 40, C_DEEP, 0); }
+        if (im) mpic_draw(im, px + w / 2, 183, w - 12, 98); else rrect(px, 134, w, 98, 0, C_PALE);
         char l[3][80]; int n = wrap_lines(l, 3, F_BOLD, 17, m->name, w);
         for (int k = 0; k < n; k++, y += 21) { char f[80]; fit(f, sizeof f, F_BOLD, 17, l[k], w); text(F_BOLD, 17, f, px, y, C_NAVY, "lm"); }
         char f[80]; fit(f, sizeof f, F_SEMI, 13, m->author, w); text(F_SEMI, 13, f, px, y, C_GREY, "lm");
@@ -165,7 +165,7 @@ static void s_mod(void)
     rrect(LM, 124, CWD, 2, 0, C_PALE);
     const Img *logo = mpic_get(&m_cur);                          /* the description starts under it */
     if (ex && ex->dark && logo) rrect(CX - 110, 132, 220, 86, 0, C_NAVY);
-    if (logo) mpic_draw(logo, CX, 175, 200, 82); else { rrect(CX - 60, 134, 120, 82, 0, C_PALE); icon_c(I_WRENCH, CX, 175, 34, C_DEEP, 0); }
+    if (logo) mpic_draw(logo, CX, 175, 200, 82); else rrect(CX - 60, 134, 120, 82, 0, C_PALE);
     char lines[24][80]; int nl = wrap_lines(lines, 24, F_SEMI, 14, m_about[0] ? m_about : "No description.", CWD - 90), vis = 6;
     int maxs = nl > vis ? nl - vis : 0;
     if (pressed & WPAD_BUTTON_DOWN) m_desc_scroll++;

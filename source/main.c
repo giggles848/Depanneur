@@ -83,15 +83,6 @@ static void icon_c(int i, float cx, float cy, float size, u32 col, float deg)
     float s = size / IC[i]->w, a = deg * 3.14159265f / 180, h = size / 2;
     GRRLIB_DrawImg(floorf(X(cx) - h * (cosf(a) - sinf(a)) + 0.5f), floorf(cy - h * (sinf(a) + cosf(a)) + 0.5f), IC[i], deg, s, s, col);
 }
-static int cat_icon(const char *c)
-{
-    if (!strcasecmp(c, "games")) return I_GAME;
-    if (!strcasecmp(c, "utilities") || !strcasecmp(c, "tools")) return I_WRENCH;
-    if (!strcasecmp(c, "emulators")) return I_DESKTOP;
-    if (!strcasecmp(c, "media") || !strcasecmp(c, "video") || !strcasecmp(c, "music")) return I_FILM;
-    if (!strcasecmp(c, "demos")) return I_ROCKET;
-    return I_DISC;
-}
 
 /* Button hints use the real Wii Remote pictures (Xelu, CC0) for A, B, + and -, the rest stays text. */
 enum { G_A, G_B, G_PLUS, G_MINUS, G_HOME, G_DPAD, G_UP, G_DOWN, G_LEFT, G_RIGHT, G_COUNT };
@@ -190,7 +181,7 @@ static int desc_scroll;
 static float slide_x, slide_y;                  /* the grid glides into place after a page or category change */
 
 /* ------------------------------------------------------------------ icons for the boxes: loaded in the background */
-typedef struct { Img im; u8 *data; size_t len; volatile int st; } IconSlot;     /* st: 0 none, 1 wanted, 5 loading, 2 bytes ready, 3 picture ready, 4 none available */
+typedef struct { Img im; u8 *data; size_t len; volatile int st; int tries; } IconSlot;     /* st: 0 none, 1 wanted, 5 loading, 2 bytes ready, 3 picture ready, 4 none available */
 static IconSlot ics[MAX_APPS];
 static volatile bool net_up = false, th_run = false, th_pause = false, th_busy = false;
 static volatile int job_state = 0;
@@ -202,7 +193,7 @@ static void icon_path(const App *a, char *out, size_t n) { snprintf(out, n, "%s/
 
 static void icons_reset(void)
 {
-    for (int i = 0; i < MAX_APPS; i++) { if (ics[i].im.tex) img_free(&ics[i].im); free(ics[i].data); ics[i].data = NULL; ics[i].st = 0; }
+    for (int i = 0; i < MAX_APPS; i++) { if (ics[i].im.tex) img_free(&ics[i].im); free(ics[i].data); ics[i].data = NULL; ics[i].st = 0; ics[i].tries = 0; }
 }
 static const Img *icon_get(int i)
 {
@@ -239,7 +230,7 @@ static void *icon_thread(void *a)
             if (!net_up || job_state == 1) { ics[pick].st = 1; th_busy = false; usleep(150000); continue; }      /* the connection is busy or not up yet */
             char err[80]; int rc = http_get(ap.icon, 65536, &buf, &len, NULL, err, sizeof err);
             if (rc == 0 && buf && len > 100 && !memcmp(buf, "\x89PNG", 4)) { FILE *o = fopen(path, "wb"); if (o) { fwrite(buf, 1, len, o); fclose(o); } }
-            else { free(buf); buf = NULL; len = 0; }
+            else { free(buf); buf = NULL; len = 0; if (ics[pick].tries++ < 2) { ics[pick].st = 1; th_busy = false; usleep(300000); continue; } }
         }
         if (pick < napps && !th_pause && buf && !strcmp(apps[pick].id, ap.id)) { ics[pick].data = buf; ics[pick].len = len; ics[pick].st = 2; }
         else { free(buf); ics[pick].st = 4; }
@@ -672,7 +663,7 @@ static void draw_row(int k, float y, float w)
     if (on) rrect(LM, y, w, 38, 0, C_NAVY); else rrect(LM, y + 38, w, 2, 0, C_PALE);
     const Img *im = icon_get(i);
     if (im) { float sc = fminf(44.0f / im->w, 30.0f / im->h); if (sc > 1.0f) sc = 1.0f; GRRLIB_DrawImg(floorf(X(LM + 28 - im->w * sc / 2)), floorf(y + 19 - im->h * sc / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
-    else icon_c(cat_icon(a->category), LM + 28, y + 19, 24, on ? C_WHITE : C_DEEP, 0);
+    else if (!on) rrect(LM + 6, y + 9, 45, 20, 0, C_PALE);
     float right = LM + w - 10;
     if (st_[i] == IS_UPDATE) { float tw2 = tw(F_BOLD, 13, "Update") + 14; rrect(right - tw2, y + 10, tw2, 19, 0, C_YELLOW); text(F_BOLD, 13, "Update", right - tw2 / 2, y + 20, C_NAVY, "mm"); right -= tw2 + 8; }
     else if (st_[i] == IS_OK) { text(F_SEMI, 13, "Installed", right, y + 20, on ? C_WHITE : C_GREY, "rm"); right -= tw(F_SEMI, 13, "Installed") + 8; }
@@ -686,7 +677,7 @@ static void side_panel(float x, float w)
     const App *a = &apps[peek];
     const Img *im = icon_get(peek);
     if (im) { float sc = fminf(w / im->w, 64.0f / im->h); if (sc > 1.4f) sc = 1.4f; GRRLIB_DrawImg(floorf(X(x + (w - im->w * sc) / 2)), floorf(168 - im->h * sc / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
-    else { rrect(x, 134, w, 68, 0, C_PALE); icon_c(cat_icon(a->category), x + w / 2, 168, 40, C_DEEP, 0); }
+    else rrect(x, 134, w, 68, 0, C_PALE);
     char lines[6][80]; float y = 226;
     int n = wrap_lines(lines, 2, F_BOLD, 18, a->name, w);
     for (int i = 0; i < n; i++, y += 22) { char f[60]; fit(f, sizeof f, F_BOLD, 18, lines[i], w); text(F_BOLD, 18, f, x, y, C_NAVY, "lm"); }
@@ -913,7 +904,7 @@ static void s_app(void)
     /* picture, then the facts in a row */
     const Img *im = icon_get(sel);
     if (im) { float sc = fminf(172.0f / im->w, 50.0f / im->h); if (sc > 1.4f) sc = 1.4f; float dw = im->w * sc, dh = im->h * sc; GRRLIB_DrawImg(floorf(X(CX - dw / 2)), floorf(74 + (50 - dh) / 2), im->tex, 0, sc, sc, RGBA(255, 255, 255, 255)); }
-    else { rrect(CX - 92, 74, 184, 50, 0, C_PALE); icon_c(cat_icon(a->category), CX, 99, 32, C_DEEP, 0); }
+    else rrect(CX - 92, 74, 184, 50, 0, C_PALE);
     rating_row(a, 140, stt != IS_NONE);
     { bool fav = list_find(&favs, a->id) >= 0; const char *fl = fav ? "Favorited" : "Favorite";
       if (pill(LM, 84, pill_w("Favorited", false), 32, fl, -1, fav ? 1 : 0)) {
@@ -1177,7 +1168,7 @@ static const char *ABOUT_P[] = {
     "Downloads and ratings are counted with a random number made for your Wii, not your name.",
     "The music, Kokuhaku, and the loading sounds are by giggles.",
     "Fonts: Oxanium and Nunito. Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors. Typing sounds: Keyboard Soundpack #1 by unicaegames.",
-    "Code: libogc, wiiuse by Michael Laforest and the libogc team, lwBT by Adam Dunkels and EISLAB, libdvm, FatFs by ChaN, GRRLIB, PNGU by frontier, newlib, libgcc, FreeType, libpng, libjpeg-turbo, zlib, bzip2, brotli, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki.",
+    "Code: libogc, wiiuse by Michael Laforest and the libogc team, lwBT by Adam Dunkels and EISLAB, libdvm, FatFs by ChaN, GRRLIB, PNGU by frontier, newlib, libgcc, FreeType, libpng, libjpeg-turbo, libwebp, zlib, bzip2, brotli, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki.",
     "Version " APP_VERSION "." };
 static void s_about(void)
 {

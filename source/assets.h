@@ -56,6 +56,7 @@ extern const unsigned char snd_wait_ogg[]; extern const unsigned int snd_wait_og
 extern const unsigned char theme_ogg[]; extern const unsigned int theme_ogg_size;
 extern const unsigned char thh_black_png[]; extern const unsigned int thh_black_png_size;
 extern const unsigned char thh_classic_png[]; extern const unsigned int thh_classic_png_size;
+extern const unsigned char thh_darkblack_png[]; extern const unsigned int thh_darkblack_png_size;
 extern const unsigned char thh_darkvista_png[]; extern const unsigned int thh_darkvista_png_size;
 extern const unsigned char thh_gray_png[]; extern const unsigned int thh_gray_png_size;
 extern const unsigned char thh_matdark_png[]; extern const unsigned int thh_matdark_png_size;
