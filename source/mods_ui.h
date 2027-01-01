@@ -73,7 +73,7 @@ static void mfooter(int *pg, int pages, bool more)
 {
     footer();
     bool paged = pages > 1 || more;
-    keyrun(paged ? "A Open   + - Page   B Back" : "A Open   B Back", paged ? LM : CX, 450, 15, C_WHITE, paged ? "lm" : "mm");
+    keyrun(paged ? "A Open   + - Page   B Back" : pages ? "A Open   B Back" : "B Back", paged ? LM : CX, 450, 15, C_WHITE, paged ? "lm" : "mm");
     if (!paged) return;
     char t[24]; snprintf(t, sizeof t, more ? "%d of %d+" : "%d of %d", *pg + 1, pages);
     bool prev = *pg > 0, next = *pg + 1 < pages;
@@ -135,7 +135,7 @@ static void s_mlist(void)
         char f[80]; fit(f, sizeof f, F_SEMI, 13, m->author, w); text(F_SEMI, 13, f, px, y, C_GREY, "lm");
         fit(f, sizeof f, F_SEMI, 13, m->game, w); text(F_SEMI, 13, f, px, y + 18, C_GREY, "lm");
     } else mempty(mq[0] ? "Nothing matches your search" : "No mods found", NULL);
-    mfooter(&m_page, pages, false);
+    mfooter(&m_page, m_shown_n ? pages : 0, false);
 }
 
 static void s_mod(void)
@@ -151,7 +151,7 @@ static void s_mod(void)
         qr_draw(web, CX, 214, 4);
         text(F_SEMI, 12, web, CX, 330, C_GREY, "mm");
         if (pill(CX - 60, 348, 120, 36, "Close", -1, 1) || (pressed & WPAD_BUTTON_B)) { m_qr = false; sfx_note(SFX_BACK); }
-        hint("A Close");
+        footer();
         return;
     }
     bool bk = false; topbar(m_cur.name, &bk);
@@ -209,7 +209,7 @@ static void s_mconfirm(void)
         scr = S_MOD; sfx_note(SFX_BACK); return;
     }
     if (pill(CX + 10, 272, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_MOD; sfx_note(SFX_BACK); }
-    hint("A Select   B Keep it");
+    footer();
 }
 
 /* Where each download leads once it has finished. */

@@ -305,6 +305,7 @@ enum { J_LIST, J_INSTALL, J_UPDATEALL, J_CHECK, J_SELF, J_QUEUE, J_MODLIST, J_MO
 static int m_want = -1, m_want_kind;                /* a mod download waiting for the running job to end */
 #define PKG P_PKG
 static int job_kind, job_idx, job_rc; static char job_err[160]; static bool job_bg = false, cancelled = false;
+static bool refreshing = false;      /* a Refresh the user asked for: the music fades while it runs */
 static volatile int job_phase, job_df, job_tf;       /* 0 connecting, 1 downloading, 2 checking, 3 unpacking */
 static volatile size_t job_got; static volatile double job_total;
 static int job_i, rate_stars; static char job_name[48], rate_app[40];
@@ -433,7 +434,7 @@ static void *job_thread(void *arg)
 static void job_start(int kind, int idx, bool bg)
 {
     if (jthr_live) { LWP_JoinThread(jthr, NULL); jthr_live = false; }
-    job_kind = kind; job_idx = idx; job_bg = bg; job_state = 1; job_phase = 0; job_got = 0; job_total = -1; job_df = job_tf = 0; net_cancel = 0; cancelled = false;
+    job_kind = kind; job_idx = idx; job_bg = bg; refreshing = false; job_state = 1; job_phase = 0; job_got = 0; job_total = -1; job_df = job_tf = 0; net_cancel = 0; cancelled = false;
     if (kind != J_RATE) sfx_waiting(true);          /* start the loading sound now, not after this frame is drawn */
     if (kind == J_THEME) snprintf(job_name, sizeof job_name, "%s", HBC_THEMES[idx].name);
     if (kind == J_INSTALL) snprintf(job_name, sizeof job_name, "%s", apps[idx].name);
@@ -713,7 +714,7 @@ static bool store_top(void)
     { float w = pill_w("Refresh", false) - 14; cx -= w + 4;
       if (pill(cx, 28, w, 34, "Refresh", -1, 2) && job_state == 0) {
           if (mods) { m_stale = true; mods_open_list(); sfx_note(SFX_PAGE); return true; }
-          list_offline = false; job_start(J_LIST, 0, true); say("Checking for new apps"); } }
+          list_offline = false; job_start(J_LIST, 0, true); refreshing = true; say("Checking for new apps"); } }
     { static const char *const SORTS[4] = { "A to Z", "Newest", "Popular", "Top rated" }, *const TSORTS[4] = { "A to Z", "Z to A", "Biggest", "Smallest" };
       const char *l = themes ? TSORTS[th_sort] : SORTS[set_sort]; float w = pill_w("Top rated", false) - 14; cx -= w + 4;
       if (pill(cx, 28, w, 34, l, -1, 2) || (pressed & WPAD_BUTTON_2)) {
@@ -830,7 +831,7 @@ static void s_store(void)
         if (pill(nview > per_page ? LM : floorf(CX - aw / 2), 434, aw, 32, al, -1, 0)) { job_start(aisle == A_UPDATES ? J_UPDATEALL : J_QUEUE, 0, false); scr = S_BUSY; }
     }
     else if (nview > per_page) keyrun("A Open   + - Page   1 Search   2 Sort", LM, 450, 15, C_WHITE, "lm");
-    else keyrun("A Open   1 Search   2 Sort", CX, 450, 15, C_WHITE, "mm");
+    else keyrun(nview ? "A Open   1 Search   2 Sort" : "1 Search   2 Sort", CX, 450, 15, C_WHITE, "mm");
     int pages = nview ? (nview + per_page - 1) / per_page : 1;
     char pg[24]; snprintf(pg, sizeof pg, "%d of %d", page + 1, pages);
     if (pages > 1) {
@@ -902,7 +903,7 @@ static void s_app(void)
         qr_draw(a->source, CX, 214, strlen(a->source) <= 56 ? 4 : 3);
         char u[100]; fit(u, sizeof u, F_SEMI, 12, a->source, 340); text(F_SEMI, 12, u, CX, 330, C_GREY, "mm");
         if (pill(CX - 60, 348, 120, 36, "Close", -1, 1) || (pressed & WPAD_BUTTON_B)) { qr_open = false; sfx_note(SFX_BACK); }
-        hint("A Close");
+        footer();
         return;
     }
     bool bk = false; topbar(a->name, &bk);
@@ -984,7 +985,7 @@ static void s_confirm(void)
         char m[80]; if (r >= 0) snprintf(m, sizeof m, "Removed %s", a->name); else snprintf(m, sizeof m, "Depanneur has no record of installing this"); say(m); sfx_note(SFX_BACK); return;
     }
     if (pill(CX + 10, 272, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_APP; sfx_note(SFX_BACK); }
-    hint("A Select   B Keep it");
+    footer();
 }
 
 /* ------------------------------------------------------------------ busy and error */
@@ -997,13 +998,13 @@ static void s_busy(void)
         spinner(CX, 252, C_NAVY, C_WHITE);
         text(F_BOLD, 16, cancelled ? "Stopping..." : "Getting mods...", CX, 308, C_NAVY, "mm");
         footer();
-        if (!cancelled && (pill(CX - 55, 434, 110, 32, "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) {
+        if (!cancelled && (pressed & WPAD_BUTTON_B)) {
             if (m_want >= 0) { m_want = -1; scr = S_MLIST; return; }
             cancelled = true; net_cancel = 1; }
         return;
     }
     bool files = job_kind == J_INSTALL || job_kind == J_UPDATEALL || job_kind == J_QUEUE || job_kind == J_SELF || job_kind == J_MODGET || job_kind == J_THEME;
-    float h = files ? 300 : 250, y = 212 - h / 2;
+    float h = files ? 300 : 200, y = 212 - h / 2;
     card(CX - 220, y, 440, h);
     const char *title = job_kind == J_MODLIST ? "Getting mods" : job_kind == J_MODINFO ? "Opening the mod" :
                         job_kind == J_MODGET || job_kind == J_THEME ? "Installing" : job_kind == J_LIST ? "Loading the app list" : job_kind == J_INSTALL || job_kind == J_QUEUE ? "Installing" :
@@ -1031,10 +1032,10 @@ static void s_busy(void)
         if (job_phase == 3) snprintf(b, sizeof b, "%d of %d files", job_df, job_tf); else snprintf(b, sizeof b, "%.1f of %.1f MB", job_got / 1048576.0, job_total / 1048576.0);
         text(F_SEMI, 12, b, CX, y + 222, C_GREY, "mm");
     } else if (job_phase == 1 && job_got > 0) { char b[40]; snprintf(b, sizeof b, "%.1f MB", job_got / 1048576.0); text(F_SEMI, 12, b, CX, y + 204, C_GREY, "mm"); }
-    if (!cancelled && (pill(CX - 55, y + h - 58, 110, 32, "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) {
+    if (!cancelled && ((files && pill(CX - 55, y + h - 58, 110, 32, "Cancel", -1, 0)) || (pressed & WPAD_BUTTON_B))) {
         if (m_want >= 0) { m_want = -1; scr = S_MLIST; return; }
         cancelled = true; net_cancel = 1; }
-    hint(job_kind == J_LIST ? "B Cancel" : "B Cancel   Keep your Wii on");
+    if (files) hint("Keep your Wii on"); else footer();
 }
 static void s_error(void)
 {
@@ -1071,7 +1072,7 @@ static void s_error(void)
             job_start(err_retry, err_arg, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
         if (pill(CX + 10, y, 180, 38, "Back", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = err_back == S_STORE && napps == 0 ? S_STORE : err_back; sfx_note(SFX_BACK); }
     } else if (pill(CX - 90, y, 180, 38, "Back", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = err_back; sfx_note(SFX_BACK); }
-    hint("A Select   B Back");
+    footer();
 }
 static void s_self(void)
 {
@@ -1085,12 +1086,12 @@ static void s_self(void)
     for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 224 + i * 21, C_NAVY, "mm");
     if (self_done) {
         if (pill(CX - 90, 272, 180, 38, "Exit", -1, 1)) running = false;
-        hint("A Select");
+        footer();
         return;
     }
     if (pill(CX - 190, 272, 180, 38, "Update", -1, 1)) { job_start(J_SELF, 0, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
     if (pill(CX + 10, 272, 180, 38, "Not now", -1, 0) || (pressed & WPAD_BUTTON_B)) { sfx_note(SFX_BACK); if (napps) scr = S_STORE; else start_list(); return; }
-    hint("A Select   B Not now");
+    footer();
 }
 static void s_nosd(void)
 {
@@ -1345,7 +1346,7 @@ int main(int argc, char **argv)
         }
         if (modal) { reg_base[reg_cur] = reg_n[reg_cur]; clickA = saveA; pressed = saveP & ~WPAD_BUTTON_HOME; overlay(); if (pressed & WPAD_BUTTON_B) { if (exit_confirm) exit_confirm = false; else menu_open = false; } }
         sfx_waiting(job_state != 0 && job_kind != J_RATE);       /* the loading sound follows the running job; sending a rating is quiet */
-        sfx_downloading(job_state == 1 && scr == S_BUSY);          /* the music fades down on every loading screen */
+        sfx_downloading(job_state == 1 && (scr == S_BUSY || refreshing));   /* music fades on loading screens and Refresh */
         if (sfx_kind >= 0 && set_clicks) sfx_play(sfx_kind);
         sfx_kind = -1; sfx_explicit = false;
         if (scr != last_scr) { if (last_scr >= 0) fade_t = 7; last_scr = scr; }

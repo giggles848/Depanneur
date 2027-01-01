@@ -76,7 +76,7 @@ static void s_themes(void)
         text(F_SEMI, 13, by, px, y, C_GREY, "lm");
     }
     else mempty("Nothing matches your search", NULL);
-    mfooter(&th_page, pages, false);
+    mfooter(&th_page, th_n ? pages : 0, false);
 }
 
 static void s_theme(void)
