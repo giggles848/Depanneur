@@ -5,22 +5,21 @@
 
 #define NSMBW "New Super Mario Bros. Wii"
 #define NEWER "https://newerteam.com/wii/"
-#define BOTH "Play it with Riivolution or RiftWii."
 
 const Extra EXTRAS[] = {
     { "Newer Super Mario Bros. Wii", "Newer Team", NSMBW, NEWER "img/newerLogo.png", NEWER "index.html", "id='introBlurb'", "<b>", "</section>", 0,
-      "eugETbRb", "1ehlOokX_lLtIwjlzJQgsklGKMlVcWQhfHtCNjZkgOw", BOTH, 1389000000 },
+      "eugETbRb", "1ehlOokX_lLtIwjlzJQgsklGKMlVcWQhfHtCNjZkgOw", 1389000000 },
     { "Newer: Falling Leaf", "Newer Team", NSMBW, NEWER "img/sp_leaf.png", NEWER "specials.html", "id='fallingLeaf'", "<p", "</p>", 0,
-      "a2ZXTRgA", "aWQ2JkrUpXiUfpx-gTpjw0WjI5EajitnqkQR8aW6x28", BOTH, 1417564800 },
+      "a2ZXTRgA", "aWQ2JkrUpXiUfpx-gTpjw0WjI5EajitnqkQR8aW6x28", 1417564800 },
     { "Newer: Summer Sun", "Newer Team", NSMBW, NEWER "img/sp_summer.png", NEWER "specials.html", "id='summerSun'", "<p", "</p>", 0,
-      "S2gxSQJK", "EnzSuFO3d0LtjN9gEv6jzykwGB-yRvDha3w_iWk6mNk", BOTH, 1341446400 },
+      "S2gxSQJK", "EnzSuFO3d0LtjN9gEv6jzykwGB-yRvDha3w_iWk6mNk", 1341446400 },
     { "Newer: Holiday Special", "Newer Team", NSMBW, NEWER "img/sp_holiday.png", NEWER "specials.html", "id='holiday'", "<p", "</p>", 0,
-      "T2IGCTDb", "1fW9TSvsBqEuJq5Qjvh-4roAaWZ0Scx5HwPZe_mWqkU", BOTH, 1324771200 },
+      "T2IGCTDb", "1fW9TSvsBqEuJq5Qjvh-4roAaWZ0Scx5HwPZe_mWqkU", 1324771200 },
     { "Another Super Mario Bros. Wii", "Skawo", NSMBW, NEWER "img/sp_another.png", NEWER "specials.html", "id='another'", "<p", "</p>", 0,
-      "vnZVFSoB", "d82zukoZ7zgiYICJZKFoNM4te6t6yOxOXn17xTg4qrs", BOTH, 1291161600 },
+      "vnZVFSoB", "d82zukoZ7zgiYICJZKFoNM4te6t6yOxOXn17xTg4qrs", 1291161600 },
     { "CTGP Revolution", "Chadsoft", "Mario Kart Wii", "https://chadsoft.co.uk/img/banner-text.png",
       "https://chadsoft.co.uk/", "<div class=\"p\">", "<h1>", "</p>", 1,
-      "dWRxWDZB", "bHf5hdk6ZI6eeatdUzCvpipK_aSKws-AJBwRnG-yDL0", "Start it from the Homebrew Channel.", 1300000000 },
+      "dWRxWDZB", "bHf5hdk6ZI6eeatdUzCvpipK_aSKws-AJBwRnG-yDL0", 1300000000 },
 };
 const int EXTRAS_N = sizeof EXTRAS / sizeof EXTRAS[0];
 

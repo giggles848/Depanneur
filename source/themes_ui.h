@@ -88,8 +88,7 @@ static void s_theme(void)
     text(F_SEMI, 14, info, CX, 94, C_GREY, "mm");
     const Img *im = th_pic(i);
     if (im) th_draw(im, CX, 210, 320, 200); else { rrect(CX - 128, 162, 256, 96, 0, C_PALE); icon_c(I_HOUSE, CX, 210, 48, C_DEEP, 0); }
-    text(F_SEMI, 14, HBC_THEMES[i].by, CX, 326, C_NAVY, "mm");
-    text(F_SEMI, 13, "Open it from the Homebrew Channel to apply it.", CX, 350, C_GREY, "mm");
+    text(F_SEMI, 14, HBC_THEMES[i].by, CX, 336, C_NAVY, "mm");
     bool have = th_installed(i), busy = job_state != 0;
     float w = 180, x = have ? CX - w - 6 : CX - w / 2;
     if (pill(x, 366, w, 40, have ? "Download again" : "Download", -1, 1) && !busy) { job_start(J_THEME, i, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }

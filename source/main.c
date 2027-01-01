@@ -811,8 +811,7 @@ static void s_store(void)
     shelf_cols = 1; if (per_page != LIST_ROWS) { per_page = LIST_ROWS; build_view(); }
     if (nview == 0) {
         const char *l1 = napps == 0 ? "No apps" : aisle == A_UPDATES ? "No updates" : aisle == A_INSTALLED ? "Nothing installed" : aisle == A_FAVS ? "No favorites yet" : aisle == A_QUEUE ? "Nothing queued" : "No matches";
-        const char *l2 = napps == 0 ? "The list didn't load." : aisle == A_UPDATES ? "Your apps are up to date." : aisle == A_FAVS ? "You can add one from an app's page." : aisle == A_QUEUE ? "You can add apps from their pages." : "";
-        text(F_BOLD, 24, l1, CX, *l2 ? 260 : 276, C_NAVY, "mm"); if (*l2) text(F_SEMI, 15, l2, CX, 292, C_GREY, "mm");
+        text(F_BOLD, 24, l1, CX, 276, C_NAVY, "mm");
     } else {
         int first = page * per_page; bool shown = false;
         for (int k = first; k < nview && k < first + per_page; k++) if (view[k] == peek) shown = true;
@@ -976,16 +975,14 @@ static void s_confirm(void)
     const App *a = &apps[sel];
 
     screen_fill(C_WHITE);
-    card(CX - 210, 92, 420, 240);
-    text(F_LOGO, 24, "Remove this app?", CX, 128, C_NAVY, "mm");
-    char f[96]; fit(f, sizeof f, F_BOLD, 16, a->name, 380); text(F_BOLD, 16, f, CX, 166, C_NAVY, "mm");
-    char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, "Deletes the files Depanneur installed. Saves and settings made by the app are kept.", 370);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 200 + i * 21, C_NAVY, "mm");
-    if (pill(CX - 190, 272, 180, 40, "Remove it", -1, 1)) {
+    card(CX - 210, 112, 420, 200);
+    text(F_LOGO, 24, "Remove this app?", CX, 152, C_NAVY, "mm");
+    char f[96]; fit(f, sizeof f, F_BOLD, 16, a->name, 380); text(F_BOLD, 16, f, CX, 194, C_NAVY, "mm");
+    if (pill(CX - 190, 248, 180, 40, "Remove it", -1, 1)) {
         int r = inst_remove(a->id); room_on = 0; refresh_states(); build_view(); scr = S_APP;
         char m[80]; if (r >= 0) snprintf(m, sizeof m, "Removed %s", a->name); else snprintf(m, sizeof m, "Depanneur has no record of installing this"); say(m); sfx_note(SFX_BACK); return;
     }
-    if (pill(CX + 10, 272, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_APP; sfx_note(SFX_BACK); }
+    if (pill(CX + 10, 248, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_APP; sfx_note(SFX_BACK); }
     footer();
 }
 
@@ -1032,11 +1029,11 @@ static void s_busy(void)
         char b[60];
         if (job_phase == 3) snprintf(b, sizeof b, "%d of %d files", job_df, job_tf); else snprintf(b, sizeof b, "%.1f of %.1f MB", job_got / 1048576.0, job_total / 1048576.0);
         text(F_SEMI, 12, b, CX, y + 222, C_GREY, "mm");
-    } else if (job_phase == 1 && job_got > 0) { char b[40]; snprintf(b, sizeof b, "%.1f MB", job_got / 1048576.0); text(F_SEMI, 12, b, CX, y + 204, C_GREY, "mm"); }
+    } else if (files && job_phase == 1 && job_got > 0) { char b[40]; snprintf(b, sizeof b, "%.1f MB", job_got / 1048576.0); text(F_SEMI, 12, b, CX, y + 204, C_GREY, "mm"); }
     if (!cancelled && ((files && pill(CX - 55, y + h - 58, 110, 32, "Cancel", -1, 0)) || (pressed & WPAD_BUTTON_B))) {
         if (m_want >= 0) { m_want = -1; scr = S_MLIST; return; }
         cancelled = true; net_cancel = 1; }
-    if (files) hint("Keep your Wii on"); else footer();
+    footer();
 }
 static void s_error(void)
 {
@@ -1077,21 +1074,19 @@ static void s_error(void)
 }
 static void s_self(void)
 {
-    card(CX - 240, 92, 480, 240);
-    icon_c(self_done ? I_OK : I_DOWN, CX, 136, 44, C_NAVY, 0);
-    char t[60], m[100];
-    if (self_done) { snprintf(t, sizeof t, "Updated to %s", newer.version); snprintf(m, sizeof m, "Exit, then open Depanneur again to use the new version."); }
-    else { snprintf(t, sizeof t, "Version %s is out", newer.version); snprintf(m, sizeof m, "You have %s.", APP_VERSION); }
-    text(F_LOGO, 24, t, CX, 190, C_NAVY, "mm");
-    char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, m, 420);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 224 + i * 21, C_NAVY, "mm");
+    card(CX - 240, 112, 480, 200);
+    icon_c(self_done ? I_OK : I_DOWN, CX, 156, 44, C_NAVY, 0);
+    char t[60];
+    if (self_done) snprintf(t, sizeof t, "Updated to %s", newer.version);
+    else snprintf(t, sizeof t, "Version %s is out", newer.version);
+    text(F_LOGO, 24, t, CX, 210, C_NAVY, "mm");
     if (self_done) {
-        if (pill(CX - 90, 272, 180, 38, "Exit", -1, 1)) running = false;
+        if (pill(CX - 90, 246, 180, 38, "Exit", -1, 1)) running = false;
         footer();
         return;
     }
-    if (pill(CX - 190, 272, 180, 38, "Update", -1, 1)) { job_start(J_SELF, 0, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
-    if (pill(CX + 10, 272, 180, 38, "Not now", -1, 0) || (pressed & WPAD_BUTTON_B)) { sfx_note(SFX_BACK); if (napps) scr = S_STORE; else start_list(); return; }
+    if (pill(CX - 190, 246, 180, 38, "Update", -1, 1)) { job_start(J_SELF, 0, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
+    if (pill(CX + 10, 246, 180, 38, "Not now", -1, 0) || (pressed & WPAD_BUTTON_B)) { sfx_note(SFX_BACK); if (napps) scr = S_STORE; else start_list(); return; }
     footer();
 }
 static void s_nosd(void)
@@ -1127,8 +1122,7 @@ static void s_fit(void)
     float l = -mx - OFX, r = W + mx - OFX, t = -my, b = 480 + my;       /* the white frame sits on the real edges of the picture */
     GRRLIB_Rectangle(X(l), t, r - l, 6, C_WHITE, true); GRRLIB_Rectangle(X(l), b - 6, r - l, 6, C_WHITE, true);
     GRRLIB_Rectangle(X(l), t, 6, b - t, C_WHITE, true); GRRLIB_Rectangle(X(r) - 6, t, 6, b - t, C_WHITE, true);
-    text(F_LOGO, 26, "Adjust screen size", CX, 88, C_NAVY, "mm");
-    text(F_SEMI, 15, "Adjust until the whole white frame is visible.", CX, 140, C_NAVY, "mm");
+    text(F_LOGO, 26, "Adjust screen size", CX, 130, C_NAVY, "mm");
     char v[8];
     text(F_BOLD, 18, "Left and right", CX - 148, 208, C_NAVY, "lm"); snprintf(v, sizeof v, "%d%%", fit_px);
     if (step_btn(CX + 64, 208, false) && fit_px > 0) { fit_px--; ch = true; }

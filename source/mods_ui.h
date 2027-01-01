@@ -166,7 +166,7 @@ static void s_mod(void)
     const Img *logo = mpic_get(&m_cur);                          /* the description starts under it */
     if (ex && ex->dark && logo) rrect(CX - 110, 132, 220, 86, 0, C_NAVY);
     if (logo) mpic_draw(logo, CX, 175, 200, 82); else { rrect(CX - 60, 134, 120, 82, 0, C_PALE); icon_c(I_WRENCH, CX, 175, 34, C_DEEP, 0); }
-    char lines[24][80]; int nl = wrap_lines(lines, 24, F_SEMI, 14, m_about[0] ? m_about : "No description.", CWD - 90), vis = 5;
+    char lines[24][80]; int nl = wrap_lines(lines, 24, F_SEMI, 14, m_about[0] ? m_about : "No description.", CWD - 90), vis = 6;
     int maxs = nl > vis ? nl - vis : 0;
     if (pressed & WPAD_BUTTON_DOWN) m_desc_scroll++;
     if (pressed & WPAD_BUTTON_UP) m_desc_scroll--;
@@ -180,9 +180,7 @@ static void s_mod(void)
     if (m_desc_scroll > maxs) m_desc_scroll = maxs;
     if (m_desc_scroll < 0) m_desc_scroll = 0;
     for (int i = 0; i < vis && m_desc_scroll + i < nl; i++) text(F_SEMI, 14, lines[m_desc_scroll + i], CX, 232 + (nl < vis ? (vis - nl) * 10 : 0) + i * 20, C_NAVY, "mm");
-    { char f[120]; const char *n = m_why[0] ? m_why : ex ? ex->play : "Play it with Riivolution or RiftWii.";
-      char wl[2][80]; int k = wrap_lines(wl, 2, F_BOLD, 14, n, CWD);
-      for (int i = 0; i < k; i++) { fit(f, sizeof f, F_BOLD, 14, wl[i], CWD); text(F_BOLD, 14, f, CX, 338 + i * 18, C_NAVY, "mm"); } }
+    if (m_why[0]) { char f[120]; fit(f, sizeof f, F_BOLD, 14, m_why, CWD); text(F_BOLD, 14, f, CX, 356, C_NAVY, "mm"); }
     float y = 374; bool busy = job_state == 1;
     const char *pl = update ? "Update" : installed ? "Reinstall" : "Install";
     float iw = m_have_file ? pill_w(pl, false) + 24 : 0, rw = installed ? pill_w("Remove", false) + 24 : 0, qw = pill_w("Page", false) + 16;
@@ -198,17 +196,15 @@ static void s_mod(void)
 
 static void s_mconfirm(void)
 {
-    card(CX - 210, 92, 420, 240);
-    text(F_LOGO, 24, "Remove this mod?", CX, 128, C_NAVY, "mm");
-    char f[96]; fit(f, sizeof f, F_BOLD, 16, m_cur.name, 380); text(F_BOLD, 16, f, CX, 166, C_NAVY, "mm");
-    char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, "Deletes the files Depanneur added for this mod. Saves made with it are kept.", 370);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 200 + i * 21, C_NAVY, "mm");
-    if (pill(CX - 190, 272, 180, 40, "Remove it", -1, 1)) {
+    card(CX - 210, 112, 420, 200);
+    text(F_LOGO, 24, "Remove this mod?", CX, 152, C_NAVY, "mm");
+    char f[96]; fit(f, sizeof f, F_BOLD, 16, m_cur.name, 380); text(F_BOLD, 16, f, CX, 194, C_NAVY, "mm");
+    if (pill(CX - 190, 248, 180, 40, "Remove it", -1, 1)) {
         char id[40]; snprintf(id, sizeof id, "gbmod-%d", m_cur.id);
         say(inst_remove(id) >= 0 ? "Removed" : "Depanneur has no record of installing this");
         scr = S_MOD; sfx_note(SFX_BACK); return;
     }
-    if (pill(CX + 10, 272, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_MOD; sfx_note(SFX_BACK); }
+    if (pill(CX + 10, 248, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_MOD; sfx_note(SFX_BACK); }
     footer();
 }
 
@@ -223,5 +219,5 @@ static void mods_job_done(void)
     }
     if (job_kind == J_MODLIST) { m_page = 0; scr = S_MLIST; }
     else if (job_kind == J_MODINFO) scr = S_MOD;
-    else { scr = S_MOD; say(extra_of(&m_cur) ? "Installed" : "Installed. Start the game with Riivolution or RiftWii."); sfx_note(SFX_TOGGLE); }
+    else { scr = S_MOD; say("Installed"); sfx_note(SFX_TOGGLE); }
 }

@@ -10,7 +10,6 @@ typedef struct {
     const char *after, *from, *until;  /* the description on that page: after the first, from the second up to the third */
     int dark;                          /* the picture is white, made for a dark background */
     const char *handle, *key;          /* the makers' MEGA link */
-    const char *play;                  /* how it is started */
     long long added;                   /* release date, in Unix time */
 } Extra;
 
