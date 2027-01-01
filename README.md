@@ -13,6 +13,7 @@ An app store for Wii homebrew. It installs, updates and removes apps from its ow
 - Checks every download against its checksum before unpacking.
 - Removing an app leaves its save files.
 - Riivolution mods in zip, 7z or rar, installed and removed from the Mods tab.
+- Themes for the Homebrew Channel, installed from the Themes tab.
 - Works with the Wii Remote, Classic Controller, Wii U Pro Controller, GameCube controller or a USB keyboard.
 
 ## Ratings and downloads
