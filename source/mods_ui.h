@@ -1,25 +1,6 @@
 /* The Mods screens: pick a mod from the list, install it. Included once by main.c. */
-static char in_name[64][64]; static int in_id[64], in_n;      /* mods on the card */
-static int in_page, m_desc_scroll, m_back = S_MLIST;
+static int m_desc_scroll;
 static bool m_qr;
-
-static void mods_scan_installed(void)
-{
-    in_n = 0;
-    char dir[64]; snprintf(dir, sizeof dir, "%sapps/depanneur/installed", mod_drive());
-    DIR *d = opendir(dir); if (!d) return;
-    struct dirent *e;
-    while ((e = readdir(d)) && in_n < 64) {
-        int id; char tail[8] = "";
-        if (sscanf(e->d_name, "gbmod-%d.%4s", &id, tail) != 2 || strcasecmp(tail, "txt")) continue;
-        char p[400], ln[260]; snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
-        FILE *f = fopen(p, "r"); if (!f) continue;
-        in_id[in_n] = id; snprintf(in_name[in_n], sizeof in_name[0], "Mod %d", id);
-        while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "name ", 5)) { ln[strcspn(ln, "\r\n")] = 0; snprintf(in_name[in_n], sizeof in_name[0], "%.63s", ln + 5); break; }
-        fclose(f); in_n++;
-    }
-    closedir(d);
-}
 
 /* Starts a download, or waits for the one that is still running (the app list at start-up). */
 static void mods_start(int kind)
@@ -30,12 +11,12 @@ static void mods_start(int kind)
 /* Opens the tab: the list is fetched the first time and kept until Refresh. */
 static void mods_open_list(void)
 {
-    mods_scan_installed(); m_page = 0; scr = S_MLIST;
+    m_page = 0; scr = S_MLIST;
     if (m_stale) mods_start(J_MODLIST);
 }
-static void mods_open_mod(const GbMod *m, int back)
+static void mods_open_mod(const GbMod *m)
 {
-    m_cur = *m; m_back = back; m_desc_scroll = 0; m_qr = false;
+    m_cur = *m; m_desc_scroll = 0; m_qr = false;
     m_have_file = false; m_why[0] = 0; m_about[0] = 0;
     mods_start(J_MODINFO);
 }
@@ -83,34 +64,6 @@ static void mpic_draw(const Img *im, float cx, float cy, float maxw, float maxh)
 
 /* The Mods tab lays out like the app tabs: rows on the left, and on the right whatever is pointed at. */
 static int m_peek;
-/* One row; true when it is picked. */
-static bool mrow(int r, float y, int icon, const char *label, const char *right)
-{
-    float w = floorf(CWD * 0.62f);
-    if (hit(LM, y, w, 40)) m_peek = r;
-    bool on = r == m_peek;
-    if (on) rrect(LM, y, w, 38, 0, C_NAVY); else rrect(LM, y + 38, w, 2, 0, C_PALE);
-    icon_c(icon, LM + 28, y + 19, 24, on ? C_WHITE : C_DEEP, 0);
-    float rw = 0; char f[80];
-    if (right && right[0]) { rw = tw(F_SEMI, 13, right) + 16; text(F_SEMI, 13, right, LM + w - 10, y + 20, on ? C_WHITE : C_GREY, "rm"); }
-    fit(f, sizeof f, F_BOLD, 16, label, w - 66 - rw); text(F_BOLD, 16, f, LM + 56, y + 20, on ? C_WHITE : C_NAVY, "lm");
-    return click(LM, y, w, 40);
-}
-static void mside(float top, int icon, const char *title, const char *sub)
-{
-    float x = LM + floorf(CWD * 0.62f) + 22, w = RM - x, y = top + 92;
-    rrect(x, top, w, 68, 0, C_PALE); icon_c(icon, x + w / 2, top + 34, 40, C_DEEP, 0);
-    char lines[3][80]; int n = wrap_lines(lines, 3, F_BOLD, 18, title, w);
-    for (int i = 0; i < n; i++, y += 22) { char f[60]; fit(f, sizeof f, F_BOLD, 18, lines[i], w); text(F_BOLD, 18, f, x, y, C_NAVY, "lm"); }
-    if (sub && sub[0]) { char f[60]; fit(f, sizeof f, F_SEMI, 13, sub, w); text(F_SEMI, 13, f, x, y, C_GREY, "lm"); }
-}
-/* A heading under the tabs, with a way back. */
-static bool msub(const char *title)
-{
-    char f[80]; fit(f, sizeof f, F_BOLD, 18, title, CWD * 0.5f); text(F_BOLD, 18, f, LM, 144, C_NAVY, "lm");
-    float w = pill_w("Back", false);
-    return pill(RM - w, 130, w, 28, "Back", -1, 0);
-}
 static void mempty(const char *l1, const char *l2)
 {
     text(F_BOLD, 24, l1, CX, l2 ? 260 : 276, C_NAVY, "mm"); if (l2) text(F_SEMI, 15, l2, CX, 292, C_GREY, "mm");
@@ -131,7 +84,7 @@ static void mfooter(int *pg, int pages, bool more)
     if ((click(RM - 32, 434, 32, 32) || (pressed & WPAD_BUTTON_PLUS)) && next) { (*pg)++; sfx_note(SFX_PAGE); }
 }
 
-#define M_ROWS 6
+#define M_ROWS 7
 static int m_order[MOD_MAX], m_shown_n;
 static int mod_cmp(const void *a, const void *b)
 {
@@ -153,8 +106,6 @@ static void s_mlist(void)
 {
     aisle = A_MODS; if (store_top()) return;
     if (pressed & WPAD_BUTTON_B) { set_aisle(A_ALL); scr = S_STORE; sfx_note(SFX_BACK); return; }
-    { char l[32]; snprintf(l, sizeof l, "Installed (%d)", in_n); float w = pill_w(l, false);
-      if (pill(LM, 130, w, 28, l, -1, 0)) { in_page = 0; m_peek = 0; scr = S_MINST; sfx_note(SFX_SELECT); return; } }
     mods_view();
     int pages = m_shown_n ? (m_shown_n + M_ROWS - 1) / M_ROWS : 1;
     if (m_page >= pages) m_page = pages - 1;
@@ -162,7 +113,7 @@ static void s_mlist(void)
     if (m_peek >= shown) m_peek = 0;
     float lw = floorf(CWD * 0.62f);
     for (int r = 0; r < shown; r++) {
-        const GbMod *m = &m_list[m_order[m_page * M_ROWS + r]]; float y = 170 + r * 40;
+        const GbMod *m = &m_list[m_order[m_page * M_ROWS + r]]; float y = 134 + r * 40;
         if (hit(LM, y, lw, 40)) m_peek = r;
         bool on = r == m_peek;
         if (on) rrect(LM, y, lw, 38, 0, C_NAVY); else rrect(LM, y + 38, lw, 2, 0, C_PALE);
@@ -170,37 +121,19 @@ static void s_mlist(void)
         if (im) mpic_draw(im, LM + 36, y + 19, 56, 32); else icon_c(I_WRENCH, LM + 36, y + 19, 22, on ? C_WHITE : C_DEEP, 0);
         char f[80]; fit(f, sizeof f, F_BOLD, 15, m->name, lw - 84); text(F_BOLD, 15, f, LM + 74, y + 12, on ? C_WHITE : C_NAVY, "lm");
         fit(f, sizeof f, F_SEMI, 12, m->game, lw - 84); text(F_SEMI, 12, f, LM + 74, y + 29, on ? C_WHITE : C_GREY, "lm");
-        if (click(LM, y, lw, 40)) { sfx_note(SFX_SELECT); mods_open_mod(m, S_MLIST); return; }
+        if (click(LM, y, lw, 40)) { sfx_note(SFX_SELECT); mods_open_mod(m); return; }
     }
     if (shown > 0) {                                         /* the panel for the mod pointed at */
         const GbMod *m = &m_list[m_order[m_page * M_ROWS + m_peek]];
-        float px = LM + lw + 22, w = RM - px, y = 290;
+        float px = LM + lw + 22, w = RM - px, y = 254;
         const Img *im = mpic_get(m);
-        if (im) mpic_draw(im, px + w / 2, 219, w, 98); else { rrect(px, 170, w, 98, 0, C_PALE); icon_c(I_WRENCH, px + w / 2, 219, 40, C_DEEP, 0); }
+        if (im) mpic_draw(im, px + w / 2, 183, w, 98); else { rrect(px, 134, w, 98, 0, C_PALE); icon_c(I_WRENCH, px + w / 2, 183, 40, C_DEEP, 0); }
         char l[3][80]; int n = wrap_lines(l, 3, F_BOLD, 17, m->name, w);
         for (int k = 0; k < n; k++, y += 21) { char f[80]; fit(f, sizeof f, F_BOLD, 17, l[k], w); text(F_BOLD, 17, f, px, y, C_NAVY, "lm"); }
         char f[80]; fit(f, sizeof f, F_SEMI, 13, m->author, w); text(F_SEMI, 13, f, px, y, C_GREY, "lm");
         fit(f, sizeof f, F_SEMI, 13, m->game, w); text(F_SEMI, 13, f, px, y + 18, C_GREY, "lm");
     } else mempty(mq[0] ? "Nothing matches your search" : "No mods found", NULL);
     mfooter(&m_page, pages, false);
-}
-
-static void s_minst(void)
-{
-    aisle = A_MODS; if (store_top()) return;
-    bool back = msub("Installed mods");
-    if (back || (pressed & WPAD_BUTTON_B)) { scr = S_MLIST; m_peek = 0; sfx_note(SFX_BACK); return; }
-    int rows = M_ROWS, pages = in_n ? (in_n + rows - 1) / rows : 1;
-    if (in_page >= pages) in_page = pages - 1;
-    int shown = in_n - in_page * rows; if (shown > rows) shown = rows;
-    if (m_peek >= shown) m_peek = 0;
-    for (int r = 0; r < shown; r++) {
-        int i = in_page * rows + r;
-        if (mrow(r, 170 + r * 40, I_WRENCH, in_name[i], NULL)) { GbMod m; memset(&m, 0, sizeof m); m.id = in_id[i]; snprintf(m.name, sizeof m.name, "%s", in_name[i]); sfx_note(SFX_SELECT); mods_open_mod(&m, S_MINST); return; }
-    }
-    if (shown > 0) mside(170, I_WRENCH, in_name[in_page * rows + m_peek], "Installed");
-    else mempty("Nothing installed", NULL);
-    mfooter(&in_page, pages, false);
 }
 
 static void s_mod(void)
@@ -219,7 +152,7 @@ static void s_mod(void)
         return;
     }
     bool bk = false; topbar(m_cur.name, &bk);
-    if (bk || (pressed & WPAD_BUTTON_B)) { scr = m_back; sfx_note(SFX_BACK); return; }
+    if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_MLIST; sfx_note(SFX_BACK); return; }
     bool update = installed && m_have_file && atoll(have) != m_file.file_id;
     char sz[24]; fmt_size(m_have_file ? m_file.size : 0, sz, sizeof sz);
     const char *lab[4] = { "By", "Download", "Version", "On this card" };
@@ -267,7 +200,7 @@ static void s_mconfirm(void)
     if (pill(CX - 190, 290, 180, 40, "Remove it", -1, 1)) {
         char id[40]; snprintf(id, sizeof id, "gbmod-%d", m_cur.id);
         say(inst_remove(id) >= 0 ? "Removed" : "Depanneur has no record of installing this");
-        mods_scan_installed(); scr = S_MOD; sfx_note(SFX_BACK); return;
+        scr = S_MOD; sfx_note(SFX_BACK); return;
     }
     if (pill(CX + 10, 290, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_MOD; sfx_note(SFX_BACK); }
     hint("A Select   B Keep it");
@@ -276,7 +209,7 @@ static void s_mconfirm(void)
 /* Where each download leads once it has finished. */
 static void mods_job_done(void)
 {
-    int back = job_kind == J_MODLIST ? S_MLIST : job_kind == J_MODINFO ? m_back : S_MOD;
+    int back = job_kind == J_MODLIST ? S_MLIST : job_kind == J_MODINFO ? S_MLIST : S_MOD;
     if ((cancelled && !(job_kind == J_MODGET && job_rc == 0)) || (job_rc == -404 && !strcmp(job_err, "Stopped"))) { scr = back; say("Stopped"); return; }
     if (job_rc) {
         if (job_kind == J_MODINFO) { snprintf(m_why, sizeof m_why, "GameBanana couldn't be reached."); scr = S_MOD; return; }   /* the mod can still be removed */
@@ -284,5 +217,5 @@ static void mods_job_done(void)
     }
     if (job_kind == J_MODLIST) { m_page = 0; scr = S_MLIST; }
     else if (job_kind == J_MODINFO) scr = S_MOD;
-    else { mods_scan_installed(); scr = S_MOD; say("Installed. Start the game with Riivolution or RiftWii."); sfx_note(SFX_TOGGLE); }
+    else { scr = S_MOD; say("Installed. Start the game with Riivolution or RiftWii."); sfx_note(SFX_TOGGLE); }
 }

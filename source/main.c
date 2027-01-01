@@ -160,7 +160,7 @@ static void qr_draw(const char *txt, float cx, float cy, int mod)
 }
 
 /* ------------------------------------------------------------------ app state */
-enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD, S_SELF, S_MLIST, S_MOD, S_MINST, S_MCONFIRM, S_TITLE, S_BOOT, S_THEMES, S_THEME };
+enum { S_STORE, S_APP, S_BUSY, S_KEYB, S_SETTINGS, S_ABOUT, S_FIT, S_ERROR, S_CONFIRM, S_NOSD, S_SELF, S_MLIST, S_MOD, S_MCONFIRM, S_TITLE, S_BOOT, S_THEMES, S_THEME };
 static int scr = S_TITLE;
 static bool running = true; static int exit_kind = 0; static bool menu_open = false, exit_confirm = false;
 static char toast[90] = ""; static int toast_t = 0;
@@ -1341,7 +1341,7 @@ int main(int argc, char **argv)
         case S_TITLE: s_title(); break; case S_BOOT: s_boot(); break; case S_STORE: s_store(); break; case S_APP: s_app(); break; case S_BUSY: s_busy(); break; case S_KEYB: s_keyb(); break;
         case S_SETTINGS: s_settings(); break; case S_ABOUT: s_about(); break; case S_FIT: s_fit(); break; case S_ERROR: s_error(); break;
         case S_CONFIRM: s_confirm(); break; case S_NOSD: s_nosd(); break; case S_SELF: s_self(); break;
-        case S_MLIST: s_mlist(); break; case S_MOD: s_mod(); break; case S_MINST: s_minst(); break; case S_MCONFIRM: s_mconfirm(); break;
+        case S_MLIST: s_mlist(); break; case S_MOD: s_mod(); break; case S_MCONFIRM: s_mconfirm(); break;
         case S_THEMES: s_themes(); break; case S_THEME: s_theme(); break;
         }
         if (modal) { reg_base[reg_cur] = reg_n[reg_cur]; clickA = saveA; pressed = saveP & ~WPAD_BUTTON_HOME; overlay(); if (pressed & WPAD_BUTTON_B) { if (exit_confirm) exit_confirm = false; else menu_open = false; } }
