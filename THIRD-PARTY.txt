@@ -10,43 +10,64 @@ QR Code generator library by Project Nayuki (MIT),
   License text is in licenses/qrcodegen-MIT.txt.
 
 jansson (MIT), https://github.com/akheron/jansson
+  License text is in licenses/jansson-MIT.txt.
 
 libarchive 3.8.12 (BSD 2-clause and compatible licenses), used to unpack mods.
   https://github.com/libarchive/libarchive
   License text is in licenses/libarchive.txt.
 
-liblzma from XZ Utils (0BSD),
+liblzma from XZ Utils (0BSD, licenses/liblzma-0BSD.txt),
   https://tukaani.org/xz/
 
-libogc by Michael Wiedenbauer and Dave Murphy (zlib-style license),
-  https://github.com/devkitPro/libogc
-  Includes the Wii Remote code (wiiuse). Its license file says the threading
-  code was derived from RTEMS (BSD 2-clause license, copyright On-Line
-  Applications Research Corporation and Eric Valette).
+libogc by Michael Wiedenbauer and Dave Murphy (zlib-style license, with some
+  files under a BSD license), https://github.com/devkitPro/libogc
+  License text is in licenses/libogc.txt. Its threading code was derived from
+  RTEMS (BSD 2-clause license, copyright On-Line Applications Research
+  Corporation and Eric Valette).
+
+wiiuse, the Wii Remote code inside libogc, by Michael Laforest and the libogc
+  team, including Michael Wiedenbauer, Dave Murphy, Hector Martin and
+  Zarithya. Parts are GPL 3 or later with an exception that allows linking
+  them into programs under other licenses. License text is in
+  licenses/wiiuse-GPL-3.0-with-linking-exception.txt.
+
+lwBT, the Bluetooth code inside libogc, copyright Adam Dunkels and EISLAB,
+  Lulea University of Technology (BSD license, licenses/lwBT-BSD.txt).
 
 The file system code (libfat) is libdvm by fincs, devkitPro (Zope Public
   License 2.1, in licenses/libdvm-ZPL-2.1.txt), with FatFs by ChaN (BSD-style
-  license), http://elm-chan.org/fsw/ff/
+  license, licenses/FatFs.txt), http://elm-chan.org/fsw/ff/
 
 libwiikeyboard, part of libogc, by Guillaume Davy, Brian Johnson and dhewg
   (zlib-style license). Its key symbol table comes
   from NetBSD (copyright The NetBSD Foundation, BSD license). Both license
   texts are in licenses/libwiikeyboard.txt.
 
-GRRLIB (MIT), https://github.com/GRRLIB/GRRLIB
+GRRLIB (MIT, licenses/GRRLIB-MIT.txt), https://github.com/GRRLIB/GRRLIB
+
+PNGU by frontier, the PNG loader that comes with GRRLIB. Its source names no
+  license of its own. https://wiibrew.org/wiki/PNGU
+
+newlib, the C and math library (various free licenses, licenses/newlib.txt),
+  with devkitPro's system layer, https://sourceware.org/newlib/
+
+libgcc from GCC (GPL 3 with the GCC Runtime Library Exception,
+  licenses/GPL-3.0.txt and licenses/GCC-Runtime-Library-Exception.txt).
 
 Libraries from the devkitPro package repository:
-  FreeType (FreeType License), libpng (PNG Reference Library License),
-  libjpeg-turbo (IJG and BSD-style licenses), zlib (zlib license),
+  FreeType (FreeType License, licenses/FreeType-FTL.txt), libpng (PNG
+  Reference Library License, licenses/libpng.txt), libjpeg-turbo (IJG and
+  BSD-style licenses, licenses/libjpeg-turbo.txt), zlib (licenses/zlib.txt),
   bzip2 (BSD-style, licenses/bzip2.txt), brotli (MIT, licenses/brotli-MIT.txt),
   Tremor, the integer Ogg Vorbis decoder, and libogg (BSD 3-clause,
-  copyright the Xiph.Org Foundation). License text is in licenses/xiph.txt.
+  copyright the Xiph.Org Foundation, licenses/xiph.txt).
 
 This software is based in part on the work of the Independent JPEG Group
 and of the FreeType Team.
 
 The list of trusted root certificates comes from Mozilla's CA store (MPL 2.0),
 https://curl.se/docs/caextract.html
+License text is in licenses/CA-certificates-MPL-2.0.txt.
 
 APPS
 
@@ -56,9 +77,13 @@ own authors.
 
 MODS
 
-Mod listings, descriptions and downloads come from GameBanana
-(https://gamebanana.com) through its public API. Each mod belongs to its own
-authors.
+Most mod listings, descriptions and downloads come from GameBanana
+(https://gamebanana.com) through its public API. Newer Super Mario Bros. Wii
+and its specials by Newer Team, and Another Super Mario Bros. Wii by Skawo,
+come from https://newerteam.com/wii/ and the download links there. CTGP
+Revolution by Chadsoft comes from https://chadsoft.co.uk/. Pictures and
+descriptions are loaded from those pages as their makers wrote them. Each mod
+belongs to its own authors.
 
 ART, SOUND AND FONTS
 
@@ -78,12 +103,18 @@ Typing sounds: six of the single keypress recordings from "Keyboard Soundpack
   https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes
   They were trimmed and converted to 48 kHz by tools/make_key_sounds.py.
 
-Phosphor Icons (MIT), https://phosphoricons.com
+Click sounds (the other data/sfx_*.raw files), made for this app with
+  tools/make_clicks.py.
 
-Wii button pictures by Xelu, free controller prompts (CC0).
+Phosphor Icons (MIT, licenses/Phosphor-Icons-MIT.txt), https://phosphoricons.com
+
+Wii button pictures by Xelu, free controller prompts (CC0),
+  https://opengameart.org/content/free-keyboard-and-controllers-prompts-pack
 
 Wii Homebrew Cursors by drmr, WiiBrew, LGPL 3 or later. The hand pointer is
-  from this set. Its license and notes are in CURSOR_CREDIT.txt.
+  from this set. Its license and notes are in CURSOR_CREDIT.txt, with the
+  license texts in licenses/Cursors-LGPL-3.0.txt and licenses/GPL-3.0.txt.
+  https://wiibrew.org/wiki/User:Drmr
 
 Themes tab: the small pictures of the Homebrew Channel themes are the icons from
   each theme's own package. They belong to the people named next to each theme

@@ -1178,23 +1178,23 @@ static void s_settings(void)
     hint("A Select   B Back");
 }
 static const char *ABOUT_P[] = {
-    "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com), Newer Team and Chadsoft.",
+    "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com), Newer Team, Skawo and Chadsoft.",
     "Downloads and ratings are counted with a random number made for your Wii, not your name.",
     "The music, Kokuhaku, and the loading sounds are by giggles.",
     "Fonts: Oxanium and Nunito. Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors. Typing sounds: Keyboard Soundpack #1 by unicaegames.",
-    "Code: libogc and libfat, GRRLIB, FreeType, libpng, libjpeg-turbo, zlib, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki.",
+    "Code: libogc, wiiuse by Michael Laforest and the libogc team, lwBT by Adam Dunkels and EISLAB, libdvm, FatFs by ChaN, GRRLIB, PNGU by frontier, newlib, libgcc, FreeType, libpng, libjpeg-turbo, zlib, bzip2, brotli, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki.",
     "Version " APP_VERSION "." };
 static void s_about(void)
 {
     bool bk = false; topbar("About", &bk);
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_STORE; sfx_note(SFX_BACK); return; }
     char lines[6][80]; float y = 0; const int np = (int)(sizeof ABOUT_P / sizeof ABOUT_P[0]);
-    for (int i = 0; i < np; i++) y += 20 * wrap_lines(lines, 6, F_SEMI, 14, ABOUT_P[i], CWD - 44) + 10;
-    y = 68 + (356 - (y - 10)) / 2 + 10;              /* middle of the room between the title and the button hints */
+    for (int i = 0; i < np; i++) y += 18 * wrap_lines(lines, 6, F_SEMI, 13, ABOUT_P[i], CWD - 44) + 8;
+    y = 68 + (356 - (y - 8)) / 2 + 9;              /* middle of the room between the title and the button hints */
     for (int i = 0; i < np; i++) {
-        int n = wrap_lines(lines, 6, F_SEMI, 14, ABOUT_P[i], CWD - 44);
-        for (int k = 0; k < n; k++) { text(F_SEMI, 14, lines[k], CX, y, C_NAVY, "mm"); y += 20; }
-        y += 10;
+        int n = wrap_lines(lines, 6, F_SEMI, 13, ABOUT_P[i], CWD - 44);
+        for (int k = 0; k < n; k++) { text(F_SEMI, 13, lines[k], CX, y, C_NAVY, "mm"); y += 18; }
+        y += 8;
     }
     hint("B Back");
 }
