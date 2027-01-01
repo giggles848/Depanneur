@@ -2,10 +2,9 @@
 #define MOD_MAX 300
 #define MOD_PKG P_MOD_PKG
 
-static int m_game; static char m_gname[64]; static bool m_all;
-static GbMod m_list[MOD_MAX]; static int m_n, m_next_page = 1, m_page; static bool m_more;
+static GbMod m_list[MOD_MAX]; static int m_n, m_page; static bool m_stale = true;   /* m_stale: ask GameBanana again */
 static GbMod m_cur; static GbFile m_file; static bool m_have_file; static char m_why[100], m_about[760];
-static int g_ids[24]; static char g_names[24][64]; static int g_n; static char g_query[40];
+static char mq[40];                                     /* what the Mods tab is searching for */
 
 static int mod_get(const char *url, size_t max, char **out, size_t *len)
 {
@@ -13,32 +12,22 @@ static int mod_get(const char *url, size_t max, char **out, size_t *len)
     return http_get(url, max, (u8 **)out, len, NULL, job_err, sizeof job_err);
 }
 
-/* Fetches answers until at least a screen's worth of new mods has arrived or there are no more. */
+/* Fetches the whole list. It arrives 15 mods at a time. */
 static int mods_list_job(void)
 {
-    int had = m_n;
-    for (int tries = 0; tries < 4 && m_n - had < 7 && (m_next_page == 1 || m_more) && !net_cancel; tries++) {
+    bool more = true; m_n = 0;
+    for (int page = 1; page <= 30 && more && m_n < MOD_MAX && !net_cancel; page++) {
         char url[300], *body; size_t len;
-        gb_url_list(url, sizeof url, m_game, m_all, m_next_page);
+        gb_url_list(url, sizeof url, page);
         int rc = mod_get(url, 1024 * 1024, &body, &len);
         if (rc) return rc;
-        int k = gb_parse_list(body, len, m_list, m_n, MOD_MAX, &m_more);
+        int k = gb_parse_list(body, len, m_list, m_n, MOD_MAX, &more);
         free(body);
         if (k < 0) { snprintf(job_err, sizeof job_err, "GameBanana's answer couldn't be read"); return -201; }
-        m_n += k; m_next_page++;
+        m_n += k;
     }
+    if (!net_cancel) m_stale = false;
     return 0;
-}
-
-static int mods_games_job(void)
-{
-    char url[300], *body; size_t len;
-    gb_url_games(url, sizeof url, g_query);
-    int rc = mod_get(url, 256 * 1024, &body, &len);
-    g_n = 0;
-    if (rc == 0) g_n = gb_parse_games(body, len, g_ids, g_names, 24);
-    free(body);
-    return rc == -201 || rc == -301 ? 0 : rc;          /* no match is answered with an error status */
 }
 
 /* Finds the newest file of the mod that holds a Riivolution XML, and the description. */

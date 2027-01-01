@@ -2,6 +2,20 @@
    the theme pointed at on the right. */
 static int th_page, th_sel;
 
+static void th_first_page(void) { th_page = 0; m_peek = 0; }
+static int th_order[N_HBC], th_n;
+static int th_cmp(const void *a, const void *b)
+{
+    const HbcTheme *x = &HBC_THEMES[*(const int *)a], *y = &HBC_THEMES[*(const int *)b];
+    if (th_sort >= 2 && x->size != y->size) return (x->size < y->size) == (th_sort == 2) ? 1 : -1;
+    int c = strcasecmp(x->name, y->name); return th_sort == 1 ? -c : c;
+}
+static void th_view(void)
+{
+    th_n = 0;
+    for (int i = 0; i < N_HBC; i++) if (!tq[0] || strcasestr(HBC_THEMES[i].name, tq) || strcasestr(HBC_THEMES[i].by, tq)) th_order[th_n++] = i;
+    qsort(th_order, th_n, sizeof th_order[0], th_cmp);
+}
 static void th_tab_picked(void) { th_page = 0; }
 
 /* The pictures are built into the app and opened the first time they are shown. */
@@ -29,13 +43,14 @@ static void s_themes(void)
 {
     aisle = A_THEMES; if (store_top()) return;
     if (pressed & WPAD_BUTTON_B) { set_aisle(A_ALL); scr = S_STORE; sfx_note(SFX_BACK); return; }
-    int pages = (N_HBC + TH_ROWS - 1) / TH_ROWS;
+    th_view();
+    int pages = th_n ? (th_n + TH_ROWS - 1) / TH_ROWS : 1;
     if (th_page >= pages) th_page = pages - 1;
-    int shown = N_HBC - th_page * TH_ROWS; if (shown > TH_ROWS) shown = TH_ROWS;
+    int shown = th_n - th_page * TH_ROWS; if (shown > TH_ROWS) shown = TH_ROWS;
     if (m_peek >= shown) m_peek = 0;
     float lw = floorf(CWD * 0.62f);
     for (int r = 0; r < shown; r++) {
-        int i = th_page * TH_ROWS + r; float y = 134 + r * 40;
+        int i = th_order[th_page * TH_ROWS + r]; float y = 134 + r * 40;
         if (hit(LM, y, lw, 40)) m_peek = r;
         bool on = r == m_peek;
         if (on) rrect(LM, y, lw, 38, 0, C_NAVY); else rrect(LM, y + 38, lw, 2, 0, C_PALE);
@@ -50,8 +65,8 @@ static void s_themes(void)
         if (click(LM, y, lw, 40)) { th_sel = i; scr = S_THEME; sfx_note(SFX_SELECT); return; }
     }
     /* the panel for the theme pointed at */
-    {
-        int i = th_page * TH_ROWS + m_peek;
+    if (shown > 0) {
+        int i = th_order[th_page * TH_ROWS + m_peek];
         float px = LM + lw + 22, w = RM - px, y = 232;
         const Img *im = th_pic(i);
         if (im) th_draw(im, px + w / 2, 176, w, 76); else { rrect(px, 138, w, 76, 0, C_PALE); icon_c(I_HOUSE, px + w / 2, 176, 40, C_DEEP, 0); }
@@ -60,19 +75,19 @@ static void s_themes(void)
         char by[60]; fit(by, sizeof by, F_SEMI, 13, HBC_THEMES[i].by, w);
         text(F_SEMI, 13, by, px, y, C_GREY, "lm");
     }
+    else mempty("Nothing matches your search", NULL);
     mfooter(&th_page, pages, false);
 }
 
 static void s_theme(void)
 {
-    bool bk = false; topbar("Themes", &bk);
+    bool bk = false; topbar(HBC_THEMES[th_sel].name, &bk);
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_THEMES; sfx_note(SFX_BACK); return; }
     int i = th_sel;
     char info[80], sz[24]; fmt_size(HBC_THEMES[i].size, sz, sizeof sz); snprintf(info, sizeof info, "Homebrew Channel theme, %s", sz);
-    text(F_BOLD, 22, HBC_THEMES[i].name, CX, 94, C_NAVY, "mm");
-    text(F_SEMI, 14, info, CX, 119, C_GREY, "mm");
+    text(F_SEMI, 14, info, CX, 102, C_GREY, "mm");
     const Img *im = th_pic(i);
-    if (im) th_draw(im, CX, 226, 320, 180); else { rrect(CX - 128, 178, 256, 96, 0, C_PALE); icon_c(I_HOUSE, CX, 226, 48, C_DEEP, 0); }
+    if (im) th_draw(im, CX, 218, 320, 200); else { rrect(CX - 128, 170, 256, 96, 0, C_PALE); icon_c(I_HOUSE, CX, 218, 48, C_DEEP, 0); }
     text(F_SEMI, 14, HBC_THEMES[i].by, CX, 334, C_NAVY, "mm");
     text(F_SEMI, 13, "Open it from the Homebrew Channel to apply it.", CX, 358, C_GREY, "mm");
     bool have = th_installed(i), busy = job_state != 0;

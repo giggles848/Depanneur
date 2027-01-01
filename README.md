@@ -48,7 +48,7 @@ To pair a Wii U Pro Controller, press SYNC on the console, then SYNC on the cont
 
 ## Mods
 
-Open the Mods tab, pick a game and pick a mod. Depanneur puts it on your SD card, or on the USB drive if there is no card; start the game with Riivolution or RiftWii to play it. The list and the downloads come straight from GameBanana.
+Open the Mods tab and pick a mod. Depanneur puts it on your SD card, or on the USB drive if there is no card; start the game with Riivolution or RiftWii to play it. The list and the downloads come straight from GameBanana.
 
 ## Submit your app
 
