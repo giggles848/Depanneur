@@ -1281,7 +1281,7 @@ static void s_title(void)
 static void s_boot(void)
 {
     band(-my - 4, 480 + 2 * my + 8, C_BLUE);
-    spinner(CX, 219, C_NAVY, C_WHITE);
+    spinner(CX, 219, C_NAVY, C_BLUE);
     text(F_BOLD, 18, job_kind == J_CHECK ? "Checking for updates" : "Checking for new apps", CX, 278, C_WHITE, "mm");
 }
 
