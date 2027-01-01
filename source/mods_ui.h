@@ -163,20 +163,23 @@ static void s_mod(void)
                            update ? "Older copy" : installed ? "Installed" : "Not installed" };
     fact_row(90, 4, lab, val);
     rrect(LM, 124, CWD, 2, 0, C_PALE);
-    char lines[24][80]; int nl = wrap_lines(lines, 24, F_SEMI, 14, m_about[0] ? m_about : "No description.", CWD - 90), vis = 9;
+    const Img *logo = mpic_get(&m_cur);                          /* the description starts under it */
+    if (ex && ex->dark && logo) rrect(CX - 110, 132, 220, 86, 0, C_NAVY);
+    if (logo) mpic_draw(logo, CX, 175, 200, 82); else { rrect(CX - 60, 134, 120, 82, 0, C_PALE); icon_c(I_WRENCH, CX, 175, 34, C_DEEP, 0); }
+    char lines[24][80]; int nl = wrap_lines(lines, 24, F_SEMI, 14, m_about[0] ? m_about : "No description.", CWD - 90), vis = 5;
     int maxs = nl > vis ? nl - vis : 0;
     if (pressed & WPAD_BUTTON_DOWN) m_desc_scroll++;
     if (pressed & WPAD_BUTTON_UP) m_desc_scroll--;
     if (maxs > 0) {
         float bx = RM - 28;
-        rrect(bx, 134, 28, 24, 0, C_PALE); icon_c(I_BACK, bx + 14, 146, 14, C_NAVY, 90);
+        rrect(bx, 228, 28, 24, 0, C_PALE); icon_c(I_BACK, bx + 14, 240, 14, C_NAVY, 90);
         rrect(bx, 290, 28, 24, 0, C_PALE); icon_c(I_BACK, bx + 14, 302, 14, C_NAVY, 270);
-        if (click(bx, 134, 28, 24)) m_desc_scroll--;
+        if (click(bx, 228, 28, 24)) m_desc_scroll--;
         if (click(bx, 290, 28, 24)) m_desc_scroll++;
     }
     if (m_desc_scroll > maxs) m_desc_scroll = maxs;
     if (m_desc_scroll < 0) m_desc_scroll = 0;
-    for (int i = 0; i < vis && m_desc_scroll + i < nl; i++) text(F_SEMI, 14, lines[m_desc_scroll + i], CX, 146 + (nl < vis ? (vis - nl) * 10 : 0) + i * 20, C_NAVY, "mm");
+    for (int i = 0; i < vis && m_desc_scroll + i < nl; i++) text(F_SEMI, 14, lines[m_desc_scroll + i], CX, 232 + (nl < vis ? (vis - nl) * 10 : 0) + i * 20, C_NAVY, "mm");
     { char f[120]; const char *n = m_why[0] ? m_why : ex ? ex->play : "Play it with Riivolution or RiftWii.";
       char wl[2][80]; int k = wrap_lines(wl, 2, F_BOLD, 14, n, CWD);
       for (int i = 0; i < k; i++) { fit(f, sizeof f, F_BOLD, 14, wl[i], CWD); text(F_BOLD, 14, f, CX, 338 + i * 18, C_NAVY, "mm"); } }
