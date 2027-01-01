@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "giggles apps",
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "apps": [
     {
       "id": "archiive",
@@ -51,14 +51,14 @@
     {
       "id": "radiobrowser4wii",
       "name": "RadioBrowser4Wii",
-      "zip": "https://github.com/giggles848/RadioBrowser4Wii/releases/download/v0.2/RadioBrowser4Wii.zip",
-      "sha256": "5a1b962094ef9dc45bc26ff4d045135ec64752ce33a24a0871734bea8a1a5b65",
+      "zip": "https://github.com/giggles848/RadioBrowser4Wii/releases/download/v0.3/RadioBrowser4Wii.zip",
+      "sha256": "29a3996b9114daa1fe89f0c1977efa9036e1416dae18d0301a189917da8412d9",
       "folder": "apps/radiobrowser4wii",
       "repo": "giggles848/RadioBrowser4Wii",
       "author": "giggles",
-      "version": "0.2",
+      "version": "0.3",
       "category": "Media",
-      "date": "2026-12-31",
+      "date": "2027-01-01",
       "short": "Internet radio on your Wii!",
       "long": "Internet radio for the Wii, using stations from Radio Browser. Not made by the Radio Browser project.",
       "source": "https://github.com/giggles848/RadioBrowser4Wii",
@@ -68,7 +68,7 @@
         "SD card",
         "Internet"
       ],
-      "size": 32500201,
+      "size": 32496674,
       "writes_to_nand": false
     },
     {
@@ -229,14 +229,14 @@
     {
       "id": "wiioffice",
       "name": "WiiOffice",
-      "zip": "https://github.com/quatric/WiiOffice/releases/download/v0.3.0/WiiOffice-hbc.zip",
-      "sha256": "48e17ee7e04c5f3c8f1d96405de3bbe809f2016bb8d1834528b8ca2c43828605",
+      "zip": "https://github.com/quatric/WiiOffice/releases/download/v0.4.0/WiiOffice-hbc.zip",
+      "sha256": "a235ef11d63092b560ca5754fea39640e702e135f6e0595185f02a1029c56caa",
       "folder": "apps/WiiOffice",
       "repo": "quatric/WiiOffice",
       "author": "quatric",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "category": "Utilities",
-      "date": "2026-12-21",
+      "date": "2027-01-01",
       "short": "Word, Excel and PowerPoint-style office suite",
       "long": "Word, Excel and PowerPoint-style apps in one: documents (.docx), spreadsheets (.xlsx/.csv) and presentations (.pptx). Pointer, USB keyboard and on-screen keyboard input.",
       "source": "https://github.com/quatric/WiiOffice",
@@ -245,7 +245,7 @@
         "Wii Remote",
         "SD card"
       ],
-      "size": 3803919,
+      "size": 4503172,
       "writes_to_nand": false
     },
     {
@@ -273,15 +273,15 @@
     {
       "id": "kidpix",
       "name": "Kid Pix",
-      "zip": "https://github.com/quatric/kidpix/releases/download/v0.4.0/kidpix-wii.zip",
-      "sha256": "df4cb3e49037ddce771655ad80909b130fc9a88683f858655a76597c0c025640",
+      "zip": "https://github.com/quatric/kidpix/releases/download/v0.5.0/kidpix-wii.zip",
+      "sha256": "a9604bd248a23ae3cb320c38d0c2677399ffd1698905056b687cb6561e2d58ca",
       "folder": "apps/kidpix",
       "repo": "quatric/kidpix",
       "file": "kidpix-wii.zip",
       "author": "quatric",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "category": "Games",
-      "date": "2026-12-24",
+      "date": "2027-01-01",
       "short": "Kid Pix for Wii",
       "long": "A C / GRRLIB port of the jskidpix Kid Pix recreation. Drawings are saved as PNG to /apps/kidpix/saves.",
       "source": "https://github.com/quatric/kidpix",
@@ -290,7 +290,7 @@
         "Wii Remote",
         "SD card"
       ],
-      "size": 2654768,
+      "size": 2678916,
       "writes_to_nand": false
     },
     {
@@ -451,15 +451,15 @@
     {
       "id": "godmodewii",
       "name": "GodModeWii",
-      "zip": "https://github.com/quatric/GodModeWii/releases/download/v0.26.2/GodModeWii.zip",
-      "sha256": "04eaefbd26e83ef7a352802a07f85946c922a65f4e49ca66e4c241b1afa8692c",
+      "zip": "https://github.com/quatric/GodModeWii/releases/download/v0.27.0/GodModeWii.zip",
+      "sha256": "432b61455f865e525f2da80ef085fd77ea8f1fdbb1407592e7d0b6eb06874cff",
       "folder": "apps/GodModeWii",
       "repo": "quatric/GodModeWii",
       "file": "GodModeWii.zip",
       "author": "quatric, cmyksoda",
-      "version": "0.26.2",
+      "version": "0.27.0",
       "category": "Utilities",
-      "date": "2026-12-29",
+      "date": "2027-01-01",
       "short": "GodMode9-style file manager",
       "long": "A text-mode, GodMode9-style file manager for the Wii and the Wii U's vWii. WARNING: modifying the NAND can permanently brick your console.",
       "source": "https://github.com/quatric/GodModeWii",
@@ -468,7 +468,7 @@
         "Wii Remote",
         "SD card"
       ],
-      "size": 10730583,
+      "size": 10750786,
       "writes_to_nand": true
     },
     {
