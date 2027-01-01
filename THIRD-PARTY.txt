@@ -92,7 +92,7 @@ Background music: "Kokuhaku" (data/theme.ogg), an original song by giggles,
   copyright giggles. It is not covered by the MIT license that applies to the code.
 
 Loading and finished sounds (data/snd_wait.ogg, data/snd_done.ogg), made by
-  giggles, copyright giggles. Not covered by the MIT license either.
+  giggles in BeepBox (https://beepbox.co), copyright giggles. Not covered by the MIT license either.
 
 Oxanium ExtraBold (SIL Open Font License 1.1), used for the logo and
   headings, copyright The Oxanium Project Authors.

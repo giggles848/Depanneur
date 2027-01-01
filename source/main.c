@@ -1166,7 +1166,7 @@ static void s_settings(void)
 static const char *ABOUT_P[] = {
     "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com), Newer Team, Skawo and Chadsoft.",
     "Downloads and ratings are counted with a random number made for your Wii, not your name.",
-    "The music, Kokuhaku, and the loading sounds are by giggles.",
+    "The music, Kokuhaku, is by giggles. So are the loading sounds, made in BeepBox.",
     "Fonts: Oxanium and Nunito. Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors. Typing sounds: Keyboard Soundpack #1 by unicaegames.",
     "Code: libogc, wiiuse by Michael Laforest and the libogc team, lwBT by Adam Dunkels and EISLAB, libdvm, FatFs by ChaN, GRRLIB, PNGU by frontier, newlib, libgcc, FreeType, libpng, libjpeg-turbo, libwebp, zlib, bzip2, brotli, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki.",
     "Version " APP_VERSION "." };
