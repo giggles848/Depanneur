@@ -545,11 +545,12 @@ static void job_finish(void)
 }
 
 /* ------------------------------------------------------------------ widgets */
-static bool pill(float x, float y, float w, float h, const char *label, int ic, int style)      /* 0 outlined, 1 solid, 2 on the header */
+static bool pill(float x, float y, float w, float h, const char *label, int ic, int style)      /* 0 outlined, 1 main choice, 2 on the header */
 {
+    if (style == 1) style = 0;          /* every choice looks the same until it is pointed at */
     bool hv = hit(x, y, w, h);
-    u32 fill = style == 1 ? (hv ? C_YELLOW : C_NAVY) : style == 2 ? (hv ? C_NAVY : C_BLUE) : (hv ? C_NAVY : C_WHITE);
-    u32 tc = style == 1 ? (hv ? C_NAVY : C_WHITE) : (hv ? C_WHITE : C_NAVY);
+    u32 fill = style == 2 ? (hv ? C_NAVY : C_BLUE) : (hv ? C_NAVY : C_WHITE);
+    u32 tc = hv ? C_WHITE : C_NAVY;
     if (style == 0) rrect(x, y, w, h, 0, C_NAVY);
     if (style == 0) rrect(x + 2, y + 2, w - 4, h - 4, 0, fill); else rrect(x, y, w, h, 0, fill);
     float cy = y + h / 2;
