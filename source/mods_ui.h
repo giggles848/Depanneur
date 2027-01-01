@@ -198,17 +198,17 @@ static void s_mod(void)
 
 static void s_mconfirm(void)
 {
-    card(CX - 210, 110, 420, 240);
-    text(F_LOGO, 24, "Remove this mod?", CX, 146, C_NAVY, "mm");
-    char f[96]; fit(f, sizeof f, F_BOLD, 16, m_cur.name, 380); text(F_BOLD, 16, f, CX, 184, C_NAVY, "mm");
+    card(CX - 210, 92, 420, 240);
+    text(F_LOGO, 24, "Remove this mod?", CX, 128, C_NAVY, "mm");
+    char f[96]; fit(f, sizeof f, F_BOLD, 16, m_cur.name, 380); text(F_BOLD, 16, f, CX, 166, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, "Deletes the files Depanneur added for this mod. Saves made with it are kept.", 370);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 218 + i * 21, C_NAVY, "mm");
-    if (pill(CX - 190, 290, 180, 40, "Remove it", -1, 1)) {
+    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 200 + i * 21, C_NAVY, "mm");
+    if (pill(CX - 190, 272, 180, 40, "Remove it", -1, 1)) {
         char id[40]; snprintf(id, sizeof id, "gbmod-%d", m_cur.id);
         say(inst_remove(id) >= 0 ? "Removed" : "Depanneur has no record of installing this");
         scr = S_MOD; sfx_note(SFX_BACK); return;
     }
-    if (pill(CX + 10, 290, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_MOD; sfx_note(SFX_BACK); }
+    if (pill(CX + 10, 272, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_MOD; sfx_note(SFX_BACK); }
     hint("A Select   B Keep it");
 }
 

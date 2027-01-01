@@ -485,9 +485,8 @@ static void boot_start(void)
 }
 static void boot_step(void)
 {
-    if (job_kind == J_CHECK && !cancelled) { job_start(J_LIST, 0, false); return; }
-    if (cancelled) { }                                   /* skipped: carry on with the saved list */
-    else if (job_rc == 0 && g_body) apply_list();
+    if (job_kind == J_CHECK) { job_start(J_LIST, 0, false); return; }
+    if (job_rc == 0 && g_body) apply_list();
     else { boot_rc = job_rc; list_offline = true; if (napps > 0) say("Couldn't reach the list. Showing the saved copy."); }
     booting = false; scr = S_TITLE; title_t0 = app_t;
 }
@@ -619,11 +618,11 @@ static void s_keyb(void)
         else if (c == KS_Return || c == KS_KP_Enter) { kb_finish(); return; }
         else if (c >= 32 && c < 127 && kbd_char_ok((char)c) && l < sizeof kb_buf - 2) { kb_buf[l] = (char)c; kb_buf[l + 1] = 0; sfx_note(SFX_KEY); }
     }
-    rrect(LM, 148, CWD, 3, 0, C_NAVY);
+    rrect(LM, 130, CWD, 3, 0, C_NAVY);
     char shown[60], t[60]; snprintf(shown, sizeof shown, "%s%s", kb_buf, (app_t / 30) % 2 ? "|" : " ");
-    tail_fit(t, sizeof t, F_BOLD, 20, shown, CWD); text(F_BOLD, 20, t, CX, 128, C_NAVY, "mm");
+    tail_fit(t, sizeof t, F_BOLD, 20, shown, CWD); text(F_BOLD, 20, t, CX, 110, C_NAVY, "mm");
     bool phys_shift = kbd_shift_down();
-    float gap = 7, kw = (CWD - 9 * gap) / 10, kh = 34, y0 = 170;
+    float gap = 7, kw = (CWD - 9 * gap) / 10, kh = 34, y0 = 152;
     for (int r = 0; r < 5; r++) {
         float off = (10 - (int)strlen(KR[r])) * (kw + gap) / 2;      /* every row of keys is centered */
         for (int c = 0; KR[r][c]; c++) {
@@ -975,16 +974,16 @@ static void s_confirm(void)
     const App *a = &apps[sel];
 
     screen_fill(C_WHITE);
-    card(CX - 210, 110, 420, 240);
-    text(F_LOGO, 24, "Remove this app?", CX, 146, C_NAVY, "mm");
-    char f[96]; fit(f, sizeof f, F_BOLD, 16, a->name, 380); text(F_BOLD, 16, f, CX, 184, C_NAVY, "mm");
+    card(CX - 210, 92, 420, 240);
+    text(F_LOGO, 24, "Remove this app?", CX, 128, C_NAVY, "mm");
+    char f[96]; fit(f, sizeof f, F_BOLD, 16, a->name, 380); text(F_BOLD, 16, f, CX, 166, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, "Deletes the files Depanneur installed. Saves and settings made by the app are kept.", 370);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 218 + i * 21, C_NAVY, "mm");
-    if (pill(CX - 190, 290, 180, 40, "Remove it", -1, 1)) {
+    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 200 + i * 21, C_NAVY, "mm");
+    if (pill(CX - 190, 272, 180, 40, "Remove it", -1, 1)) {
         int r = inst_remove(a->id); room_on = 0; refresh_states(); build_view(); scr = S_APP;
         char m[80]; if (r >= 0) snprintf(m, sizeof m, "Removed %s", a->name); else snprintf(m, sizeof m, "Depanneur has no record of installing this"); say(m); sfx_note(SFX_BACK); return;
     }
-    if (pill(CX + 10, 290, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_APP; sfx_note(SFX_BACK); }
+    if (pill(CX + 10, 272, 180, 40, "Keep it", -1, 0) || (pressed & WPAD_BUTTON_B)) { scr = S_APP; sfx_note(SFX_BACK); }
     hint("A Select   B Keep it");
 }
 
@@ -995,9 +994,8 @@ static void s_busy(void)
         bool a = clickA; u32 p = pressed; clickA = false; pressed = 0;   /* the tabs wait until the list arrives */
         aisle = A_MODS; store_top();
         clickA = a; pressed = p;
-        spinner(CX, 250, C_NAVY, C_WHITE);
-        char got[48]; if (m_n) snprintf(got, sizeof got, "Getting mods... %d", m_n); else snprintf(got, sizeof got, "Getting mods");
-        text(F_BOLD, 16, cancelled ? "Stopping..." : got, CX, 306, C_NAVY, "mm");
+        spinner(CX, 252, C_NAVY, C_WHITE);
+        text(F_BOLD, 16, cancelled ? "Stopping..." : "Getting mods...", CX, 308, C_NAVY, "mm");
         footer();
         if (!cancelled && (pill(CX - 55, 434, 110, 32, "Cancel", -1, 0) || (pressed & WPAD_BUTTON_B))) {
             if (m_want >= 0) { m_want = -1; scr = S_MLIST; return; }
@@ -1058,15 +1056,15 @@ static void s_error(void)
     case -702: ic = I_FOLDER; t = "Couldn't unpack it"; break;
     default: break;
     }
-    card(CX - 240, 90, 480, 290);
-    icon_c(ic, CX, 138, 44, C_NAVY, 0);
-    text(F_LOGO, 24, t, CX, 190, C_NAVY, "mm");
+    card(CX - 240, 67, 480, 290);
+    icon_c(ic, CX, 110, 44, C_NAVY, 0);
+    text(F_LOGO, 24, t, CX, 162, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, m, 420);
     char why[2][80]; int k = rc == -104 && job_err[0] ? wrap_lines(why, 2, F_SEMI, 12, job_err, 440) : 0;   /* several failures share that screen */
-    float top = 265 - (n * 21 + (k ? 8 + k * 17 : 0)) / 2.0f;
+    float top = 237 - (n * 21 + (k ? 8 + k * 17 : 0)) / 2.0f;
     for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, top + 10 + i * 21, C_NAVY, "mm");
     for (int i = 0; i < k; i++) text(F_SEMI, 12, why[i], CX, top + n * 21 + 16 + i * 17, C_GREY, "mm");
-    float y = 326;
+    float y = 298;
     if (err_retry >= 0) {
         if (pill(CX - 190, y, 180, 38, "Try again", -1, 1)) {
             if (err_retry == J_INSTALL && err_arg >= napps) { scr = S_STORE; return; }
@@ -1077,30 +1075,30 @@ static void s_error(void)
 }
 static void s_self(void)
 {
-    card(CX - 240, 110, 480, 240);
-    icon_c(self_done ? I_OK : I_DOWN, CX, 160, 44, C_NAVY, 0);
+    card(CX - 240, 92, 480, 240);
+    icon_c(self_done ? I_OK : I_DOWN, CX, 136, 44, C_NAVY, 0);
     char t[60], m[100];
     if (self_done) { snprintf(t, sizeof t, "Updated to %s", newer.version); snprintf(m, sizeof m, "Exit, then open Depanneur again to use the new version."); }
     else { snprintf(t, sizeof t, "Version %s is out", newer.version); snprintf(m, sizeof m, "You have %s.", APP_VERSION); }
-    text(F_LOGO, 24, t, CX, 214, C_NAVY, "mm");
+    text(F_LOGO, 24, t, CX, 190, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, m, 420);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 248 + i * 21, C_NAVY, "mm");
+    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 224 + i * 21, C_NAVY, "mm");
     if (self_done) {
-        if (pill(CX - 90, 296, 180, 38, "Exit", -1, 1)) running = false;
+        if (pill(CX - 90, 272, 180, 38, "Exit", -1, 1)) running = false;
         hint("A Select");
         return;
     }
-    if (pill(CX - 190, 296, 180, 38, "Update", -1, 1)) { job_start(J_SELF, 0, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
-    if (pill(CX + 10, 296, 180, 38, "Not now", -1, 0) || (pressed & WPAD_BUTTON_B)) { sfx_note(SFX_BACK); if (napps) scr = S_STORE; else start_list(); return; }
+    if (pill(CX - 190, 272, 180, 38, "Update", -1, 1)) { job_start(J_SELF, 0, false); scr = S_BUSY; sfx_note(SFX_SELECT); return; }
+    if (pill(CX + 10, 272, 180, 38, "Not now", -1, 0) || (pressed & WPAD_BUTTON_B)) { sfx_note(SFX_BACK); if (napps) scr = S_STORE; else start_list(); return; }
     hint("A Select   B Not now");
 }
 static void s_nosd(void)
 {
-    card(CX - 240, 110, 480, 240);
-    icon_c(I_FOLDER, CX, 193, 44, C_NAVY, 0);
-    text(F_LOGO, 24, "No SD card or USB drive", CX, 247, C_NAVY, "mm");
+    card(CX - 240, 92, 480, 240);
+    icon_c(I_FOLDER, CX, 174, 44, C_NAVY, 0);
+    text(F_LOGO, 24, "No SD card or USB drive", CX, 228, C_NAVY, "mm");
     char lines[5][80]; int n = wrap_lines(lines, 5, F_SEMI, 14, "Insert an SD card or USB drive and restart Depanneur.", 420);
-    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 281 + i * 21, C_NAVY, "mm");
+    for (int i = 0; i < n; i++) text(F_SEMI, 14, lines[i], CX, 262 + i * 21, C_NAVY, "mm");
     hint("HOME Exit");
 }
 
@@ -1127,19 +1125,19 @@ static void s_fit(void)
     float l = -mx - OFX, r = W + mx - OFX, t = -my, b = 480 + my;       /* the white frame sits on the real edges of the picture */
     GRRLIB_Rectangle(X(l), t, r - l, 6, C_WHITE, true); GRRLIB_Rectangle(X(l), b - 6, r - l, 6, C_WHITE, true);
     GRRLIB_Rectangle(X(l), t, 6, b - t, C_WHITE, true); GRRLIB_Rectangle(X(r) - 6, t, 6, b - t, C_WHITE, true);
-    text(F_LOGO, 26, "Adjust screen size", CX, 130, C_NAVY, "mm");
-    text(F_SEMI, 15, "Adjust until the whole white frame is visible.", CX, 182, C_NAVY, "mm");
+    text(F_LOGO, 26, "Adjust screen size", CX, 88, C_NAVY, "mm");
+    text(F_SEMI, 15, "Adjust until the whole white frame is visible.", CX, 140, C_NAVY, "mm");
     char v[8];
-    text(F_BOLD, 18, "Left and right", CX - 148, 250, C_NAVY, "lm"); snprintf(v, sizeof v, "%d%%", fit_px);
-    if (step_btn(CX + 64, 250, false) && fit_px > 0) { fit_px--; ch = true; }
-    text(F_LOGO, 22, v, CX + 112, 250, C_NAVY, "mm");
-    if (step_btn(CX + 160, 250, true) && fit_px < 15) { fit_px++; ch = true; }
-    text(F_BOLD, 18, "Top and bottom", CX - 148, 302, C_NAVY, "lm"); snprintf(v, sizeof v, "%d%%", fit_py);
-    if (step_btn(CX + 64, 302, false) && fit_py > 0) { fit_py--; ch = true; }
-    text(F_LOGO, 22, v, CX + 112, 302, C_NAVY, "mm");
-    if (step_btn(CX + 160, 302, true) && fit_py < 15) { fit_py++; ch = true; }
-    if (pill(CX - 168, 354, 160, 38, "Reset", -1, 0)) { fit_px = fit_py = 0; ch = true; }
-    if (pill(CX + 8, 354, 160, 38, "Done", -1, 1)) { fit_leave(true); return; }
+    text(F_BOLD, 18, "Left and right", CX - 148, 208, C_NAVY, "lm"); snprintf(v, sizeof v, "%d%%", fit_px);
+    if (step_btn(CX + 64, 208, false) && fit_px > 0) { fit_px--; ch = true; }
+    text(F_LOGO, 22, v, CX + 112, 208, C_NAVY, "mm");
+    if (step_btn(CX + 160, 208, true) && fit_px < 15) { fit_px++; ch = true; }
+    text(F_BOLD, 18, "Top and bottom", CX - 148, 260, C_NAVY, "lm"); snprintf(v, sizeof v, "%d%%", fit_py);
+    if (step_btn(CX + 64, 260, false) && fit_py > 0) { fit_py--; ch = true; }
+    text(F_LOGO, 22, v, CX + 112, 260, C_NAVY, "mm");
+    if (step_btn(CX + 160, 260, true) && fit_py < 15) { fit_py++; ch = true; }
+    if (pill(CX - 168, 312, 160, 38, "Reset", -1, 0)) { fit_px = fit_py = 0; ch = true; }
+    if (pill(CX + 8, 312, 160, 38, "Done", -1, 1)) { fit_leave(true); return; }
     if (ch) { fit_apply(fit_px, fit_py); apply_view(); sfx_note(SFX_PAGE); }
     hint("A Select   B Cancel");
 }
@@ -1179,7 +1177,7 @@ static void s_settings(void)
     hint("A Select   B Back");
 }
 static const char *ABOUT_P[] = {
-    "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com).",
+    "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com), Newer Team and Chadsoft.",
     "Downloads and ratings are counted with a random number made for your Wii, not your name.",
     "The music, Kokuhaku, and the loading sounds are by giggles.",
     "Fonts: Oxanium and Nunito. Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors. Typing sounds: Keyboard Soundpack #1 by unicaegames.",
@@ -1191,7 +1189,7 @@ static void s_about(void)
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_STORE; sfx_note(SFX_BACK); return; }
     char lines[6][80]; float y = 0; const int np = (int)(sizeof ABOUT_P / sizeof ABOUT_P[0]);
     for (int i = 0; i < np; i++) y += 20 * wrap_lines(lines, 6, F_SEMI, 14, ABOUT_P[i], CWD - 44) + 10;
-    y = 74 + (360 - (y - 10)) / 2 + 10;              /* middle of the room between the title and the button hints */
+    y = 68 + (356 - (y - 10)) / 2 + 10;              /* middle of the room between the title and the button hints */
     for (int i = 0; i < np; i++) {
         int n = wrap_lines(lines, 6, F_SEMI, 14, ABOUT_P[i], CWD - 44);
         for (int k = 0; k < n; k++) { text(F_SEMI, 14, lines[k], CX, y, C_NAVY, "mm"); y += 20; }
@@ -1214,10 +1212,10 @@ static void overlay(void)
         if (pill(CX + 10, 250, 140, 42, "No", -1, 0)) exit_confirm = false;
         return;
     }
-    card(CX - 190, 130, 380, 200);
-    text(F_LOGO, 24, "HOME Menu", CX, 166, C_NAVY, "mm");
-    if (pill(CX - 150, 210, 300, 42, "Back to Depanneur", -1, 1)) menu_open = false;
-    if (pill(CX - 150, 266, 300, 42, "Exit to Wii Menu", -1, 0)) exit_confirm = true;
+    card(CX - 190, 140, 380, 200);
+    text(F_LOGO, 24, "HOME Menu", CX, 176, C_NAVY, "mm");
+    if (pill(CX - 150, 220, 300, 42, "Back to Depanneur", -1, 1)) menu_open = false;
+    if (pill(CX - 150, 276, 300, 42, "Exit to Wii Menu", -1, 0)) exit_confirm = true;
 }
 static int arrow_t[4];
 static void kbd_nav(int dir)                          /* 0 up, 1 down, 2 left, 3 right: jump the pointer to the nearest widget that way */
@@ -1296,9 +1294,8 @@ static void s_title(void)
 static void s_boot(void)
 {
     band(-my - 4, 480 + 2 * my + 8, C_BLUE);
-    spinner(CX, 182, C_NAVY, C_WHITE);
-    text(F_BOLD, 18, job_kind == J_CHECK ? "Checking for updates" : "Checking for new apps", CX, 242, C_WHITE, "mm");
-    if (!cancelled && (pill(CX - 55, 292, 110, 32, "Skip", -1, 0) || (pressed & WPAD_BUTTON_B))) { cancelled = true; net_cancel = 1; }
+    spinner(CX, 219, C_NAVY, C_WHITE);
+    text(F_BOLD, 18, job_kind == J_CHECK ? "Checking for updates" : "Checking for new apps", CX, 278, C_WHITE, "mm");
 }
 
 int main(int argc, char **argv)
