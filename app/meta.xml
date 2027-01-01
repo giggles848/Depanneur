@@ -3,9 +3,9 @@
   <name>Depanneur</name>
   <coder>giggles</coder>
   <version>0.4</version>
-  <release_date>20261230000000</release_date>
+  <release_date>20261231000000</release_date>
   <short_description>An app store for Wii homebrew</short_description>
-  <long_description>Install, update and remove Wii homebrew, and add Riivolution mods from GameBanana.
+  <long_description>Install, update and remove Wii homebrew, and add Riivolution mods and Homebrew Channel themes.
 
 Full credits in THIRD-PARTY.txt.
 </long_description>
