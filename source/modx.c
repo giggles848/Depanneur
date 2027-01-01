@@ -21,6 +21,8 @@ static void tidy(const char *in, char *out, size_t n)
     out[o] = 0;
 }
 
+int modx_sd;
+
 int modx_find_root(const char *name, char *prefix, size_t n, int *depth)
 {
     char s[512]; tidy(name, s, sizeof s);
@@ -55,7 +57,8 @@ int modx_target(const char *name, const char *prefix, char *out, size_t n)
     char *slash = strchr(out, '/');
     if (!slash) return 0;                                      /* loose files are read me files and pictures */
     size_t top = (size_t)(slash - out);
-    for (int i = 0; OFF[i][0]; i++) if (strlen(OFF[i]) == top && !strncasecmp(out, OFF[i], top)) return 0;
+    if (!strncasecmp(out, "apps/depanneur/", 15)) return 0;
+    for (int i = modx_sd ? 1 : 0; OFF[i][0]; i++) if (strlen(OFF[i]) == top && !strncasecmp(out, OFF[i], top)) return 0;
     if (!strncasecmp(out, "riivolution/save/", 17) || !strncasecmp(out, "riivolution/config/", 19)) {
         return 0;                                              /* the player's own saves and choices */
     }
@@ -142,7 +145,7 @@ int modx_extract(const char *archive, const char *root, modx_keep_fn keep, zip_l
     }
     if (r != ARCHIVE_EOF) { fail(info, "The pack is damaged or uses something Depanneur can't read", archive_error_string(a)); close_it(a, src); goto done; }
     close_it(a, src);
-    if (depth < 0) { fail(info, "There is no Riivolution XML in this pack", NULL); goto done; }
+    if (depth < 0 && !modx_sd) { fail(info, "There is no Riivolution XML in this pack", NULL); goto done; }
 
     a = open_it(archive, src);
     if (!a) { fail(info, "Can't read the download from the SD card", NULL); goto done; }

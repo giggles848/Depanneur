@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="Depanneur" width="512"></p>
 
-An app store for Wii homebrew. It installs, updates and removes apps from its own app list, along with everything on [Open Shop Channel](https://oscwii.org). It also installs Riivolution mods from [GameBanana](https://gamebanana.com).
+An app store for Wii homebrew. It installs, updates and removes apps from its own app list, along with everything on [Open Shop Channel](https://oscwii.org). It also installs Riivolution mods from [GameBanana](https://gamebanana.com), plus Newer Super Mario Bros. Wii, its specials and CTGP Revolution.
 
 ## Features
 
@@ -48,7 +48,7 @@ To pair a Wii U Pro Controller, press SYNC on the console, then SYNC on the cont
 
 ## Mods
 
-Open the Mods tab and pick a mod. Depanneur puts it on your SD card, or on the USB drive if there is no card; start the game with Riivolution or RiftWii to play it. The list and the downloads come straight from GameBanana.
+Open the Mods tab and pick a mod. Depanneur puts it on your SD card, or on the USB drive if there is no card; start the game with Riivolution or RiftWii to play it. Most of the list comes straight from GameBanana. [Newer](https://newerteam.com) (with its specials) and [CTGP Revolution](https://chadsoft.co.uk) are downloaded from their makers' own MEGA links, with pictures and descriptions from their own pages. CTGP starts from the Homebrew Channel.
 
 ## Submit your app
 

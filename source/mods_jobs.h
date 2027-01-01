@@ -15,7 +15,7 @@ static int mod_get(const char *url, size_t max, char **out, size_t *len)
 /* Fetches the whole list. It arrives 15 mods at a time. */
 static int mods_list_job(void)
 {
-    bool more = true; m_n = 0;
+    bool more = true; m_n = extra_list(m_list, MOD_MAX);
     for (int page = 1; page <= 30 && more && m_n < MOD_MAX && !net_cancel; page++) {
         char url[300], *body; size_t len;
         gb_url_list(url, sizeof url, page);
@@ -30,11 +30,34 @@ static int mods_list_job(void)
     return 0;
 }
 
+/* A mod that is not on GameBanana: its file is asked about at MEGA, its description read from its makers' page. */
+static int extra_info_job(const Extra *e)
+{
+    static MegaFile mf;
+    int rc = mega_info(e->handle, e->key, &mf, job_err, sizeof job_err);
+    if (rc) snprintf(m_why, sizeof m_why, "%.99s", job_err);
+    else if (mf.size > 0x7FFF0000LL) snprintf(m_why, sizeof m_why, "This mod is over 2 GB, which is too big to install from here.");
+    else {
+        memset(&m_file, 0, sizeof m_file); m_have_file = true;
+        m_file.size = m_file.file_id = mf.size;                 /* a new upload has another size */
+        extra_version(mf.name, m_file.version, sizeof m_file.version);
+    }
+    char *body; size_t len;
+    if (!net_cancel && mod_get(e->page, 256 * 1024, &body, &len) == 0) {
+        char *p = strstr(body, e->after), *a = p ? strstr(p + strlen(e->after), e->from) : NULL, *b = a ? strstr(a, e->until) : NULL;
+        if (b) { *b = 0; gb_html_text(a, m_about, sizeof m_about); }
+        free(body);
+    }
+    job_err[0] = 0;
+    return 0;
+}
+
 /* Finds the newest file of the mod that holds a Riivolution XML, and the description. */
 static int mods_info_job(void)
 {
     char url[300], *body; size_t len;
     m_have_file = false; m_why[0] = 0; m_about[0] = 0;
+    if (extra_of(&m_cur)) return extra_info_job(extra_of(&m_cur));
     gb_url_page(url, sizeof url, m_cur.id);
     int rc = mod_get(url, 1024 * 1024, &body, &len);
     if (rc) return rc;
@@ -74,20 +97,38 @@ static int mods_install_job(void)
     char url[120];
     job_phase = 1; job_got = 0; job_total = (double)m_file.size;
     remove(MOD_PKG);
-    gb_url_download(url, sizeof url, m_file.file_id);
-    int rc = http_save(url, MOD_PKG, dl_prog, job_err, sizeof job_err);
+    const Extra *e = extra_of(&m_cur);
+    int rc; bool whole = true;
+    if (e) {
+        static MegaFile mf;
+        rc = mega_info(e->handle, e->key, &mf, job_err, sizeof job_err);    /* MEGA's download addresses do not last */
+        MegaDec *dec = rc ? NULL : mega_dec_new(e->key);
+        if (dec) {
+            HttpReq q; memset(&q, 0, sizeof q); q.method = "GET"; q.url = mf.url; q.save_path = MOD_PKG; q.prog = dl_prog;
+            q.err = job_err; q.errlen = sizeof job_err; q.filter = mega_dec_feed; q.filter_ctx = dec;
+            rc = http_do(&q);
+            whole = mega_dec_end(dec);
+        } else if (!rc) { snprintf(job_err, sizeof job_err, "Out of memory"); rc = -601; }
+    } else {
+        gb_url_download(url, sizeof url, m_file.file_id);
+        rc = http_save(url, MOD_PKG, dl_prog, job_err, sizeof job_err);
+    }
     if (rc) { remove(MOD_PKG); return rc; }
     if (net_cancel) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Stopped"); return -404; }
+    int r;
+    if (e && !whole) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "The download doesn't match the maker's file, so nothing was installed."); return -701; }
+    if (!e) {
     job_phase = 2; job_got = 0; job_total = -1;
-    char h[65]; int r = md5_file(MOD_PKG, h, &net_cancel, sha_prog);
+    char h[65]; r = md5_file(MOD_PKG, h, &net_cancel, sha_prog);
     if (r == -2) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Stopped"); return -404; }
     if (r) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Can't read the download from the drive"); return -401; }
     if (strcmp(h, m_file.md5)) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "The download doesn't match GameBanana's checksum, so nothing was installed."); return -701; }
+    }
     job_phase = 3; job_df = 0; job_tf = 0;
     static App a; mod_app(&a);
     InstTx *tx = inst_begin(&a);
     if (!tx) { remove(MOD_PKG); snprintf(job_err, sizeof job_err, "Can't write to the drive"); return -401; }
-    ZipInfo zi; r = modx_extract(MOD_PKG, mod_drive(), inst_foreign, inst_log, tx, unz_prog, &net_cancel, &zi);
+    ZipInfo zi; modx_sd = e != NULL; r = modx_extract(MOD_PKG, mod_drive(), inst_foreign, inst_log, tx, unz_prog, &net_cancel, &zi);
     remove(MOD_PKG);
     if (r) { inst_undo(tx); snprintf(job_err, sizeof job_err, "%s", zi.err); return strcmp(zi.err, "Stopped") ? -702 : -404; }
     if (!inst_commit(tx, &a, job_err, sizeof job_err)) return -401;

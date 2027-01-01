@@ -27,6 +27,7 @@ int gb_parse_list(const char *json, size_t len, GbMod *list, int have, int max, 
 /* The downloadable archives of a mod, newest first: scanned clean, zip, 7z or rar. */
 int gb_parse_files(const char *json, size_t len, GbFile *out, int max);
 void gb_parse_about(const char *json, size_t len, char *out, size_t n);
+void gb_html_text(const char *html, char *out, size_t n);
 /* Do these names hold riivolution/something.xml? */
 bool gb_names_are_pack(const char *names, size_t len);
 

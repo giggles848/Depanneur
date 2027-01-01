@@ -118,6 +118,7 @@ static void s_mlist(void)
         bool on = r == m_peek;
         if (on) rrect(LM, y, lw, 38, 0, C_NAVY); else rrect(LM, y + 38, lw, 2, 0, C_PALE);
         const Img *im = mpic_get(m);
+        if (im && extra_of(m) && extra_of(m)->dark) rrect(LM + 6, y + 3, 60, 32, 0, C_NAVY);
         if (im) mpic_draw(im, LM + 36, y + 19, 56, 32); else icon_c(I_WRENCH, LM + 36, y + 19, 22, on ? C_WHITE : C_DEEP, 0);
         char f[80]; fit(f, sizeof f, F_BOLD, 15, m->name, lw - 84); text(F_BOLD, 15, f, LM + 74, y + 12, on ? C_WHITE : C_NAVY, "lm");
         fit(f, sizeof f, F_SEMI, 12, m->game, lw - 84); text(F_SEMI, 12, f, LM + 74, y + 29, on ? C_WHITE : C_GREY, "lm");
@@ -127,7 +128,8 @@ static void s_mlist(void)
         const GbMod *m = &m_list[m_order[m_page * M_ROWS + m_peek]];
         float px = LM + lw + 22, w = RM - px, y = 254;
         const Img *im = mpic_get(m);
-        if (im) mpic_draw(im, px + w / 2, 183, w, 98); else { rrect(px, 134, w, 98, 0, C_PALE); icon_c(I_WRENCH, px + w / 2, 183, 40, C_DEEP, 0); }
+        if (im && extra_of(m) && extra_of(m)->dark) rrect(px, 134, w, 98, 0, C_NAVY);
+        if (im) mpic_draw(im, px + w / 2, 183, w - 12, 98); else { rrect(px, 134, w, 98, 0, C_PALE); icon_c(I_WRENCH, px + w / 2, 183, 40, C_DEEP, 0); }
         char l[3][80]; int n = wrap_lines(l, 3, F_BOLD, 17, m->name, w);
         for (int k = 0; k < n; k++, y += 21) { char f[80]; fit(f, sizeof f, F_BOLD, 17, l[k], w); text(F_BOLD, 17, f, px, y, C_NAVY, "lm"); }
         char f[80]; fit(f, sizeof f, F_SEMI, 13, m->author, w); text(F_SEMI, 13, f, px, y, C_GREY, "lm");
@@ -140,7 +142,8 @@ static void s_mod(void)
 {
     char id[40], have[24] = ""; snprintf(id, sizeof id, "gbmod-%d", m_cur.id);
     bool installed = inst_version(id, have, sizeof have);
-    char web[80]; gb_url_web(web, sizeof web, m_cur.id);
+    const Extra *ex = extra_of(&m_cur);
+    char web[80]; if (ex) snprintf(web, sizeof web, "%s", ex->page); else gb_url_web(web, sizeof web, m_cur.id);
     if (m_qr) {
         screen_fill(RGBA(5, 22, 48, 170));
         card(CX - 190, 70, 380, 330);
@@ -174,7 +177,7 @@ static void s_mod(void)
     if (m_desc_scroll > maxs) m_desc_scroll = maxs;
     if (m_desc_scroll < 0) m_desc_scroll = 0;
     for (int i = 0; i < vis && m_desc_scroll + i < nl; i++) text(F_SEMI, 14, lines[m_desc_scroll + i], CX, 146 + (nl < vis ? (vis - nl) * 10 : 0) + i * 20, C_NAVY, "mm");
-    { char f[120]; const char *n = m_why[0] ? m_why : "Play it with Riivolution or RiftWii.";
+    { char f[120]; const char *n = m_why[0] ? m_why : ex ? ex->play : "Play it with Riivolution or RiftWii.";
       char wl[2][80]; int k = wrap_lines(wl, 2, F_BOLD, 14, n, CWD);
       for (int i = 0; i < k; i++) { fit(f, sizeof f, F_BOLD, 14, wl[i], CWD); text(F_BOLD, 14, f, CX, 338 + i * 18, C_NAVY, "mm"); } }
     float y = 374; bool busy = job_state == 1;
@@ -212,10 +215,10 @@ static void mods_job_done(void)
     int back = job_kind == J_MODLIST ? S_MLIST : job_kind == J_MODINFO ? S_MLIST : S_MOD;
     if ((cancelled && !(job_kind == J_MODGET && job_rc == 0)) || (job_rc == -404 && !strcmp(job_err, "Stopped"))) { scr = back; say("Stopped"); return; }
     if (job_rc) {
-        if (job_kind == J_MODINFO) { snprintf(m_why, sizeof m_why, "GameBanana couldn't be reached."); scr = S_MOD; return; }   /* the mod can still be removed */
+        if (job_kind == J_MODINFO) { snprintf(m_why, sizeof m_why, "%s couldn't be reached.", extra_of(&m_cur) ? "MEGA" : "GameBanana"); scr = S_MOD; return; }   /* the mod can still be removed */
         show_error(job_rc, job_kind, 0, back); return;
     }
     if (job_kind == J_MODLIST) { m_page = 0; scr = S_MLIST; }
     else if (job_kind == J_MODINFO) scr = S_MOD;
-    else { scr = S_MOD; say("Installed. Start the game with Riivolution or RiftWii."); sfx_note(SFX_TOGGLE); }
+    else { scr = S_MOD; say(extra_of(&m_cur) ? "Installed" : "Installed. Start the game with Riivolution or RiftWii."); sfx_note(SFX_TOGGLE); }
 }

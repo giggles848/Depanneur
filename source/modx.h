@@ -11,6 +11,10 @@
 /* Called before a file is written: returns 0 if it was not on the card before, or belongs to this mod already. */
 typedef int (*modx_keep_fn)(void *ctx, const char *rel);
 
+/* Set for packs that are copied onto the card whole, as their makers say to: they may add apps/ folders, and need
+   no Riivolution XML. */
+extern int modx_sd;
+
 /* root must end with a slash. New folders, and files that keep() says are this mod's, are reported to log.
    Returns 0 on success, with the reason in info->err otherwise. */
 int modx_extract(const char *archive, const char *root, modx_keep_fn keep, zip_log_fn log, void *ctx, zip_prog_fn prog, volatile int *cancel, ZipInfo *info);

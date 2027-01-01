@@ -104,19 +104,21 @@ int gb_parse_files(const char *json, size_t len, GbFile *out, int max)
     return n;
 }
 
-/* The description is a piece of HTML. Tags are dropped, and line breaks and paragraphs become spaces. */
-void gb_parse_about(const char *json, size_t len, char *out, size_t n)
+/* Text out of a piece of HTML. Tags are dropped, and line breaks and paragraphs become spaces. */
+void gb_html_text(const char *s, char *out, size_t n)
 {
     out[0] = 0;
-    json_t *root = json_loadb(json, len, 0, NULL);
-    const char *s = str(root, "_sText");
     size_t cap = strlen(s) + 1; char *t = malloc(cap);
     if (t) {
         size_t o = 0; bool tag = false, space = true;
         while (*s) {
             char c = *s;
-            if (c == '<') { tag = true; s++; continue; }
-            if (tag) { s++; if (c == '>') { tag = false; if (!space) { t[o++] = ' '; space = true; } } continue; }
+            if (c == '<') {                     /* only tags that end a line become a space */
+                tag = true; s++; const char *w = *s == '/' ? s + 1 : s;
+                if (!space && (!strncasecmp(w, "br", 2) || !strncasecmp(w, "p>", 2) || !strncasecmp(w, "p ", 2) || !strncasecmp(w, "li", 2) || !strncasecmp(w, "div", 3))) { t[o++] = ' '; space = true; }
+                continue;
+            }
+            if (tag) { s++; if (c == '>') tag = false; continue; }
             static const struct { const char *in; char out; } ENT[] = { { "&amp;", '&' }, { "&lt;", '<' }, { "&gt;", '>' }, { "&quot;", '"' }, { "&#39;", '\'' }, { "&nbsp;", ' ' } };
             int used = 0;
             for (size_t k = 0; k < sizeof ENT / sizeof ENT[0]; k++) if (!strncmp(s, ENT[k].in, strlen(ENT[k].in))) { c = ENT[k].out; used = (int)strlen(ENT[k].in); break; }
@@ -130,6 +132,12 @@ void gb_parse_about(const char *json, size_t len, char *out, size_t n)
         ascii_fold(t, out, n);
         free(t);
     }
+}
+
+void gb_parse_about(const char *json, size_t len, char *out, size_t n)
+{
+    json_t *root = json_loadb(json, len, 0, NULL);
+    gb_html_text(str(root, "_sText"), out, n);
     json_decref(root);
 }
 

@@ -386,7 +386,7 @@ static int http_do_inner(HttpReq *q)
         size_t cap = (!sf && clen > 0) ? (size_t)clen + 1 : 65536, len = 0, total = 0; u8 *buf = sf ? malloc(65536) : malloc(cap);
         if (!buf) { snprintf(err, errlen, "Out of memory"); conn_close(c); free(c); if (sf) fclose(sf); return -601; }
         int fail = 0;
-        #define SINK(ptr, n) do { if (sf) { if (fwrite((ptr), 1, (n), sf) != (size_t)(n)) { fail = 3; } } } while (0)
+        #define SINK(ptr, n) do { if (sf) { if (q->filter) q->filter(q->filter_ctx, (u8 *)(ptr), (n)); if (fwrite((ptr), 1, (n), sf) != (size_t)(n)) { fail = 3; } } } while (0)
         if (chunked) {
             for (;;) {
                 char ln[32]; int k = 0, b;

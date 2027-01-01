@@ -38,6 +38,8 @@
 #include "selfupdate.h"
 #include "gb.h"
 #include "modx.h"
+#include "mega.h"
+#include "extra.h"
 
 #define RGB(r, g, b) RGBA(r, g, b, 255)
 #define C_BLUE   RGB(0, 198, 255)      /* background */
@@ -1012,7 +1014,7 @@ static void s_busy(void)
     spinner(CX, y + 102, C_NAVY, C_WHITE);
     char m1[100] = "", m2[80] = ""; float frac = -1;
     if (cancelled) snprintf(m1, sizeof m1, "Stopping...");
-    else if (job_kind >= J_MODLIST && job_kind <= J_MODINFO) snprintf(m1, sizeof m1, "Asking GameBanana...");
+    else if (job_kind >= J_MODLIST && job_kind <= J_MODINFO) snprintf(m1, sizeof m1, job_kind != J_MODLIST && extra_of(&m_cur) ? "Asking MEGA..." : "Asking GameBanana...");
     else if (job_kind == J_LIST) snprintf(m1, sizeof m1, job_phase == 0 ? "Connecting..." : "Getting the app list...");
     else {
         char nm[48]; snprintf(nm, sizeof nm, "%s", job_name);
