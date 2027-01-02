@@ -1136,19 +1136,25 @@ static void clear_icon_cache(void)
     icons_reset(); build_view(); th_pause = false;
     char m[60]; snprintf(m, sizeof m, "Removed %d saved icons", n); say(m);
 }
-static void settings_row(float y, const char *label) { rrect(LM, y + 43, CWD, 2, 0, C_PALE); text(F_BOLD, 17, label, LM, y + 21, C_NAVY, "lm"); }
-static bool row_btn(float y, const char *label, int style) { float bw = 96; return pill(RM - bw, y + 6, bw, 31, label, -1, style); }
+static void settings_row(float y, const char *label) { rrect(LM, y + 39, CWD, 2, 0, C_PALE); text(F_BOLD, 17, label, LM, y + 19, C_NAVY, "lm"); }
+static bool row_btn(float y, const char *label, int style) { float bw = 96; return pill(RM - bw, y + 4, bw, 31, label, -1, style); }
 static void s_settings(void)
 {
     bool bk = false; topbar("Settings", &bk);
     if (bk || (pressed & WPAD_BUTTON_B)) { scr = S_STORE; sfx_note(SFX_BACK); return; }
-    float y = 92, step = 44;
+    float y = 88, step = 41;
     settings_row(y, "Sound effects");
     if (row_btn(y, set_clicks ? "On" : "Off", set_clicks ? 1 : 0)) { set_clicks = !set_clicks; sfx_enable(set_clicks); settings_save(); sfx_note(SFX_TOGGLE); }
     y += step; settings_row(y, "Music");
     if (row_btn(y, set_music ? "On" : "Off", set_music ? 1 : 0)) { set_music = !set_music; if (!set_music) music_stop(); settings_save(); sfx_note(SFX_TOGGLE); }
     y += step; settings_row(y, "Vibration");
     if (row_btn(y, set_rumble ? "On" : "Off", set_rumble ? 1 : 0)) { set_rumble = !set_rumble; settings_save(); sfx_note(SFX_TOGGLE); }
+    y += step; settings_row(y, "Screensaver");
+    char wait[12]; snprintf(wait, sizeof wait, "%d min", set_saver);
+    if (row_btn(y, set_saver ? wait : "Off", 0)) {            /* Off, 1, 5, 10, 30, then Off again */
+        set_saver = set_saver == 0 ? 1 : set_saver == 1 ? 5 : set_saver == 5 ? 10 : set_saver == 10 ? 30 : 0;
+        settings_save(); sfx_note(SFX_TOGGLE);
+    }
     y += step; settings_row(y, "Install apps to");
     if (row_btn(y, app_drive[0] == 'u' ? "USB" : "SD", 0) && job_state == 0) {
         if (!has_sd || !has_usb) look_for_drives();
@@ -1166,7 +1172,7 @@ static void s_settings(void)
 static const char *ABOUT_P[] = {
     "Depanneur installs Wii homebrew from its own app list and Open Shop Channel (oscwii.org), and Riivolution mods from GameBanana (gamebanana.com), Newer Team, Skawo and Chadsoft.",
     "Downloads and ratings are counted with a random number made for your Wii, not your name.",
-    "The music, Kokuhaku, is by giggles. So are the loading sounds, made in BeepBox.",
+    "The music, Kokuhaku, is by giggles. So are the loading sounds, made in BeepBox. The screensaver is modeled on BounceWii by Greeg0.",
     "Fonts: Oxanium and Nunito. Icons: Phosphor Icons. Button pictures: Xelu. Hand cursor: drmr, Wii Homebrew Cursors. Typing sounds: Keyboard Soundpack #1 by unicaegames.",
     "Code: libogc, wiiuse by Michael Laforest and the libogc team, lwBT by Adam Dunkels and EISLAB, libdvm, FatFs by ChaN, GRRLIB, PNGU by frontier, newlib, libgcc, FreeType, libpng, libjpeg-turbo, libwebp, zlib, bzip2, brotli, Tremor and libogg, jansson, libarchive, liblzma, Mbed TLS, QR Code generator by Project Nayuki.",
     "Version " APP_VERSION "." };
@@ -1260,6 +1266,8 @@ static void title_name(float top)
     float w = T_title->w, h = T_title->h;
     GRRLIB_DrawImg(floorf(X(CX - w * sc / 2)), floorf(top + h / 2 - h * sc / 2), T_title, 0, sc, sc, 0xFFFFFFFF);
 }
+#include "saver.h"
+
 static bool have_sd;
 
 static void s_title(void)
@@ -1313,11 +1321,26 @@ int main(int argc, char **argv)
     WGL[G_UP] = ld(wii_up_l_png); WGL[G_DOWN] = ld(wii_down_l_png); WGL[G_LEFT] = ld(wii_left_l_png); WGL[G_RIGHT] = ld(wii_right_l_png);
     have_sd = sd;
     if (sd) boot_start();
+    last_input = last_frame = gettime();
     while (running) {
-        read_input(); kbd_apply();
+        read_input(); saver_check(job_state == 0 || job_kind == J_RATE); kbd_apply();
+        u64 frame_t = gettime();
+        float dt = diff_usec(last_frame, frame_t) / 1000000.0f; last_frame = frame_t;
+        if (dt > 0.1f) dt = 0.1f;
         if (ntc > MAXT - 40) tcache_purge();
         if (pressed & WPAD_BUTTON_HOME) { if (menu_open && !exit_confirm) menu_open = false; else { menu_open = true; exit_confirm = false; } }
         screen_fill(C_WHITE);
+        if (saver_on) {
+            saver_age += dt;
+            if (saver_age >= SAVER_FADE) {                  /* nothing else needs drawing */
+                for (int c = 0; c < WPAD_MAX_WIIMOTES; c++) WPAD_Rumble(c, 0);
+                rumble_t = 0; toast_t = 0;
+                if (job_state == 2) job_finish();
+                saver_draw(dt, 1);
+                GRRLIB_Render();
+                continue;
+            }
+        }
         bool modal = menu_open; bool saveA = clickA; u32 saveP = pressed;
         if (modal) { clickA = false; pressed = 0; }
         if (job_state == 2) job_finish();
@@ -1356,6 +1379,7 @@ int main(int argc, char **argv)
             GRRLIB_DrawImg(cx - 21, cy - 27, T_cursor, pang, 1, 1, RGBA(0, 30, 60, 80));
             GRRLIB_DrawImg(cx - 24, cy - 30, T_cursor, pang, 1, 1, RGBA(255, 255, 255, 255));
         }
+        if (saver_on) saver_draw(dt, saver_age / SAVER_FADE);     /* fading in over the app */
         GRRLIB_Render();
     }
     for (int c = 0; c < WPAD_MAX_WIIMOTES; c++) WPAD_Rumble(c, 0);

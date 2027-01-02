@@ -33,6 +33,7 @@ extern const unsigned char ph_warning_circle_png[]; extern const unsigned int ph
 extern const unsigned char ph_wifi_slash_png[]; extern const unsigned int ph_wifi_slash_png_size;
 extern const unsigned char ph_wrench_png[]; extern const unsigned int ph_wrench_png_size;
 extern const unsigned char ph_x_circle_png[]; extern const unsigned int ph_x_circle_png_size;
+extern const unsigned char saver_logo_png[]; extern const unsigned int saver_logo_png_size;
 extern const unsigned char sfx_back_1_raw[]; extern const unsigned int sfx_back_1_raw_size;
 extern const unsigned char sfx_back_2_raw[]; extern const unsigned int sfx_back_2_raw_size;
 extern const unsigned char sfx_back_3_raw[]; extern const unsigned int sfx_back_3_raw_size;

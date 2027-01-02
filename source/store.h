@@ -30,6 +30,7 @@ void settings_load(void);
 void settings_save(void);
 extern int set_clicks;                  /* click sounds on or off */
 extern int set_music;                   /* background song on or off */
+extern int set_saver;                   /* minutes before the screensaver, 0 = off */
 extern int set_rumble;                  /* Wii Remote buzz when pointing at a button */
 extern int set_padx, set_pady;          /* screen margins in percent, -1 while not chosen yet */
 extern int set_sort;                    /* 0 A to Z, 1 newest, 2 most downloaded, 3 top rated */

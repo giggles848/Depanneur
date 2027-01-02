@@ -269,6 +269,7 @@ static void kbd_poll(void)
     }
 }
 
+static bool pad_used;              /* a controller with sticks did something this frame */
 static void read_input(void)
 {
     reg_cur ^= 1; reg_n[reg_cur] = 0; reg_base[reg_cur] = 0;
@@ -277,6 +278,7 @@ static void read_input(void)
     pads_read(&pad);
     pressed = pad.down;
     held = pad.held;
+    pad_used = pad.used;
     kbd_poll();
     clickA = (pressed & WPAD_BUTTON_A) != 0;
     ir_t ir;

@@ -109,6 +109,10 @@ Click sounds (the other data/sfx_*.raw files), made for this app with
 
 Phosphor Icons (MIT, licenses/Phosphor-Icons-MIT.txt), https://phosphoricons.com
 
+The screensaver is modeled on BounceWii by Greeg0 (GPL 3 or later),
+  https://github.com/Greeg0/BounceWii
+  Depanneur contains none of its code or pictures.
+
 Wii button pictures by Xelu, free controller prompts (CC0),
   https://opengameart.org/content/free-keyboard-and-controllers-prompts-pack
 
